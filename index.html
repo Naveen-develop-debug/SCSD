@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -170,26 +169,28 @@
 
 
       <!-- Login Form -->
-      <form id="loginForm" onsubmit="event.preventDefault()">
+      <form id="loginForm" novalidate>
 
         <div class="mb-5">
-          <label class="block text-slate-700 font-medium mb-2">
+          <label for="loginEmail" class="block text-slate-700 font-medium mb-2">
             Email Address
           </label>
 
-          <input type="email"
+          <input type="email" id="loginEmail" name="email"
             placeholder="Enter your email address"
             class="w-full border-2 border-slate-200 rounded-xl px-5 py-4 outline-none focus:border-blue-500 transition">
+          <p id="loginEmailError" class="text-red-500 text-sm mt-1.5 hidden"></p>
         </div>
 
         <div class="mb-7">
-          <label class="block text-slate-700 font-medium mb-2">
+          <label for="loginPassword" class="block text-slate-700 font-medium mb-2">
             Password
           </label>
 
-          <input type="password"
+          <input type="password" id="loginPassword" name="password"
             placeholder="Enter your password"
             class="w-full border-2 border-slate-200 rounded-xl px-5 py-4 outline-none focus:border-blue-500 transition">
+          <p id="loginPasswordError" class="text-red-500 text-sm mt-1.5 hidden"></p>
         </div>
 
         <button type="submit"
@@ -209,37 +210,61 @@
 
 
       <!-- Register Form -->
-      <form id="registerForm" class="hidden"
-        onsubmit="event.preventDefault()">
+      <form id="registerForm" class="hidden" novalidate>
 
         <div class="mb-4">
-          <label class="block text-slate-700 font-medium mb-2">
+          <label for="regFullName" class="block text-slate-700 font-medium mb-2">
             Full Name
           </label>
 
-          <input type="text"
+          <input type="text" id="regFullName" name="full_name"
             placeholder="Enter your full name"
             class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+          <p id="regFullNameError" class="text-red-500 text-sm mt-1.5 hidden"></p>
         </div>
 
         <div class="mb-4">
-          <label class="block text-slate-700 font-medium mb-2">
+          <label for="regEmail" class="block text-slate-700 font-medium mb-2">
             Email Address
           </label>
 
-          <input type="email"
+          <input type="email" id="regEmail" name="email"
             placeholder="Enter your email address"
             class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+          <p id="regEmailError" class="text-red-500 text-sm mt-1.5 hidden"></p>
         </div>
 
-        <div class="mb-6">
-          <label class="block text-slate-700 font-medium mb-2">
+        <div class="mb-4">
+          <label for="regPhone" class="block text-slate-700 font-medium mb-2">
+            Phone Number <span class="text-slate-400 text-sm font-normal">(Optional)</span>
+          </label>
+
+          <input type="tel" id="regPhone" name="phone"
+            placeholder="e.g. 0771234567"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+          <p id="regPhoneError" class="text-red-500 text-sm mt-1.5 hidden"></p>
+        </div>
+
+        <div class="mb-4">
+          <label for="regPassword" class="block text-slate-700 font-medium mb-2">
             Password
           </label>
 
-          <input type="password"
-            placeholder="Create a password"
+          <input type="password" id="regPassword" name="password"
+            placeholder="Create a strong password"
             class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+          <p id="regPasswordError" class="text-red-500 text-sm mt-1.5 hidden"></p>
+        </div>
+
+        <div class="mb-6">
+          <label for="regConfirmPassword" class="block text-slate-700 font-medium mb-2">
+            Confirm Password
+          </label>
+
+          <input type="password" id="regConfirmPassword" name="confirm_password"
+            placeholder="Re-enter your password"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+          <p id="regConfirmPasswordError" class="text-red-500 text-sm mt-1.5 hidden"></p>
         </div>
 
         <button type="submit"
@@ -270,8 +295,25 @@
   </div>
 
 
+  <!-- Standalone Validation Script (SCSBS-13) -->
+  <script src="frontend/js/validation.js"></script>
+
   <!-- JavaScript -->
   <script>
+
+    function showError(inputEl, errorEl, message) {
+      errorEl.textContent = message;
+      errorEl.classList.remove("hidden");
+      inputEl.classList.remove("border-slate-200", "focus:border-blue-500");
+      inputEl.classList.add("border-red-500", "focus:border-red-500");
+    }
+
+    function clearError(inputEl, errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+      inputEl.classList.remove("border-red-500", "focus:border-red-500");
+      inputEl.classList.add("border-slate-200", "focus:border-blue-500");
+    }
 
     function showTab(tab) {
 
@@ -306,6 +348,71 @@
       }
 
     }
+
+    // Connect standalone validation.js to Login Form
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const emailInput = document.getElementById("loginEmail");
+      const emailError = document.getElementById("loginEmailError");
+      const passwordInput = document.getElementById("loginPassword");
+      const passwordError = document.getElementById("loginPasswordError");
+
+      clearError(emailInput, emailError);
+      clearError(passwordInput, passwordError);
+
+      const result = validateLoginForm({
+        email: emailInput.value,
+        password: passwordInput.value
+      });
+
+      if (!result.isValid) {
+        if (result.errors.email) showError(emailInput, emailError, result.errors.email);
+        if (result.errors.password) showError(passwordInput, passwordError, result.errors.password);
+      } else {
+        alert("Login validation passed! Ready to connect to /login API.");
+      }
+    });
+
+    // Connect standalone validation.js to Register Form
+    document.getElementById("registerForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const fullNameInput = document.getElementById("regFullName");
+      const fullNameError = document.getElementById("regFullNameError");
+      const emailInput = document.getElementById("regEmail");
+      const emailError = document.getElementById("regEmailError");
+      const phoneInput = document.getElementById("regPhone");
+      const phoneError = document.getElementById("regPhoneError");
+      const passwordInput = document.getElementById("regPassword");
+      const passwordError = document.getElementById("regPasswordError");
+      const confirmInput = document.getElementById("regConfirmPassword");
+      const confirmError = document.getElementById("regConfirmPasswordError");
+
+      clearError(fullNameInput, fullNameError);
+      clearError(emailInput, emailError);
+      clearError(phoneInput, phoneError);
+      clearError(passwordInput, passwordError);
+      clearError(confirmInput, confirmError);
+
+      const result = validateRegistrationForm({
+        full_name: fullNameInput.value,
+        email: emailInput.value,
+        phone: phoneInput.value,
+        password: passwordInput.value,
+        confirm_password: confirmInput.value
+      });
+
+      if (!result.isValid) {
+        if (result.errors.full_name) showError(fullNameInput, fullNameError, result.errors.full_name);
+        if (result.errors.email) showError(emailInput, emailError, result.errors.email);
+        if (result.errors.phone) showError(phoneInput, phoneError, result.errors.phone);
+        if (result.errors.password) showError(passwordInput, passwordError, result.errors.password);
+        if (result.errors.confirm_password) showError(confirmInput, confirmError, result.errors.confirm_password);
+      } else {
+        alert("Registration validation passed! Ready to connect to /register API.");
+      }
+    });
 
   </script>
 
