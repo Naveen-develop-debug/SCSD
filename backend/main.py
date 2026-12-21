@@ -1,0 +1,83 @@
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel, EmailStr
+import mysql.connector
+from db import get_db_connection
+from auth import hash_password, verify_password, create_access_token
+
+app = FastAPI(title="Smart Car Service Booking System - Auth API")
+
+class RegisterRequest(BaseModel):
+    full_name: str
+    email: EmailStr
+    phone: str | None = None
+    password: str
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+@app.post("/register", status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT id FROM users WHERE email = %s", (payload.email,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=400, detail="Email already registered")
+
+        hashed_pw = hash_password(payload.password)
+
+        cursor.execute(
+            """
+            INSERT INTO users (full_name, email, phone, password_hash, role, is_active)
+            VALUES (%s, %s, %s, %s, 'customer', TRUE)
+            """,
+            (payload.full_name, payload.email, payload.phone, hashed_pw),
+        )
+        conn.commit()
+        user_id = cursor.lastrowid
+
+        return {
+            "message": "User registered successfully",
+            "user": {
+                "id": user_id,
+                "full_name": payload.full_name,
+                "email": payload.email,
+                "role": "customer",
+            },
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+@app.post("/login")
+def login(payload: LoginRequest):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT id, full_name, email, password_hash, role, is_active FROM users WHERE email = %s",
+            (payload.email,),
+        )
+        user = cursor.fetchone()
+
+        if not user or not verify_password(payload.password, user["password_hash"]):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+
+        if not user["is_active"]:
+            raise HTTPException(status_code=403, detail="Account is inactive")
+
+        token = create_access_token({"sub": str(user["id"]), "role": user["role"]})
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user": {
+                "id": user["id"],
+                "full_name": user["full_name"],
+                "email": user["email"],
+                "role": user["role"],
+            },
+        }
+    finally:
+        cursor.close()
+        conn.close()
