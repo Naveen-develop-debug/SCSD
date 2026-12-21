@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Car Care</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .hero-bg {
+      background:
+        linear-gradient(to right, rgba(3, 18, 48, 0.94), rgba(3, 35, 78, 0.55)),
+        url('https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1400&q=85');
+
+      background-size: cover;
+      background-position: center;
+    }
+
+    .active-tab {
+      background: linear-gradient(to right, #0866e9, #087cf5);
+      color: white;
+      box-shadow: 0 5px 15px rgba(0, 100, 230, 0.2);
+    }
+
+    .inactive-tab {
+      background: #eaf0fc;
+      color: #475569;
+    }
+
+    .blue-button {
+      background: linear-gradient(to right, #0866e9, #0797f5);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-blue-100 to-slate-200 flex items-center justify-center p-4">
+
+  <div class="w-full max-w-7xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+
+    <!-- LEFT SIDE -->
+    <div class="hero-bg text-white p-8 md:p-12 flex flex-col justify-between min-h-[650px]">
+
+      <!-- Brand -->
+      <div>
+        <div class="flex items-center gap-3 mb-14">
+          <div class="bg-blue-600 rounded-xl p-3">
+            <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"
+              viewBox="0 0 24 24" fill="none" stroke="white"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17h14l1.5-5-2-5H5.5l-2 5L5 17Z"/>
+              <path d="M3.5 12h17"/>
+              <circle cx="7" cy="17" r="2"/>
+              <circle cx="17" cy="17" r="2"/>
+              <path d="M8 7l1-3h6l1 3"/>
+            </svg>
+          </div>
+
+          <h2 class="text-2xl md:text-3xl font-bold">
+            Smart Car Care
+          </h2>
+        </div>
+
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight mb-5">
+          Smart Car Care
+        </h1>
+
+        <p class="text-blue-200 text-xl md:text-2xl font-medium mb-8">
+          Your Car Care, Made Smarter
+        </p>
+
+        <p class="text-slate-200 text-lg leading-relaxed max-w-lg mb-10">
+          Manage your vehicle, discover smart service recommendations
+          and book your next service with ease.
+        </p>
+
+        <!-- Features -->
+        <div class="space-y-5">
+
+          <div class="flex items-center gap-4">
+            <div class="bg-blue-600 rounded-full p-3">
+              <span class="text-xl">🔧</span>
+            </div>
+            <p class="text-lg font-medium">Manage your car details</p>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="bg-blue-600 rounded-full p-3">
+              <span class="text-xl">📅</span>
+            </div>
+            <p class="text-lg font-medium">Book a service easily</p>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="bg-blue-600 rounded-full p-3">
+              <span class="text-xl">🛡️</span>
+            </div>
+            <p class="text-lg font-medium">Get smart recommendations</p>
+          </div>
+
+        </div>
+      </div>
+
+      <p class="text-blue-200 text-sm mt-12">
+        © 2026 Smart Car Care
+      </p>
+
+    </div>
+
+
+    <!-- RIGHT SIDE -->
+    <div class="bg-white p-7 md:p-12 flex flex-col justify-center">
+
+      <!-- Login Header -->
+      <div class="text-center mb-8">
+
+        <div class="inline-flex items-center justify-center bg-blue-100 text-blue-700 rounded-2xl p-4 mb-4">
+
+          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14l1.5-5-2-5H5.5l-2 5L5 17Z"/>
+            <path d="M3.5 12h17"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+          </svg>
+
+        </div>
+
+        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900">
+          Smart Car Care
+        </h2>
+
+        <h3 class="text-2xl font-bold text-slate-800 mt-7">
+          Welcome!
+        </h3>
+
+        <p class="text-slate-500 mt-2">
+          Login or create an account to continue
+        </p>
+
+      </div>
+
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 bg-blue-50 rounded-full p-1 mb-8">
+
+        <button id="loginTab"
+          onclick="showTab('login')"
+          class="active-tab rounded-full py-3 font-semibold text-lg transition">
+          Login
+        </button>
+
+        <button id="registerTab"
+          onclick="showTab('register')"
+          class="inactive-tab rounded-full py-3 font-semibold text-lg transition">
+          Register
+        </button>
+
+      </div>
+
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="event.preventDefault()">
+
+        <div class="mb-5">
+          <label class="block text-slate-700 font-medium mb-2">
+            Email Address
+          </label>
+
+          <input type="email"
+            placeholder="Enter your email address"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-4 outline-none focus:border-blue-500 transition">
+        </div>
+
+        <div class="mb-7">
+          <label class="block text-slate-700 font-medium mb-2">
+            Password
+          </label>
+
+          <input type="password"
+            placeholder="Enter your password"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-4 outline-none focus:border-blue-500 transition">
+        </div>
+
+        <button type="submit"
+          class="blue-button text-white w-full py-4 rounded-full font-bold text-lg shadow-lg hover:opacity-90 transition">
+          Login to Account →
+        </button>
+
+        <p class="text-center text-slate-600 mt-7">
+          Don't have an account?
+          <button type="button" onclick="showTab('register')"
+            class="text-blue-600 font-semibold underline">
+            Register now
+          </button>
+        </p>
+
+      </form>
+
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden"
+        onsubmit="event.preventDefault()">
+
+        <div class="mb-4">
+          <label class="block text-slate-700 font-medium mb-2">
+            Full Name
+          </label>
+
+          <input type="text"
+            placeholder="Enter your full name"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-slate-700 font-medium mb-2">
+            Email Address
+          </label>
+
+          <input type="email"
+            placeholder="Enter your email address"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-slate-700 font-medium mb-2">
+            Password
+          </label>
+
+          <input type="password"
+            placeholder="Create a password"
+            class="w-full border-2 border-slate-200 rounded-xl px-5 py-3.5 outline-none focus:border-blue-500 transition">
+        </div>
+
+        <button type="submit"
+          class="blue-button text-white w-full py-4 rounded-full font-bold text-lg shadow-lg hover:opacity-90 transition">
+          Create Account →
+        </button>
+
+        <p class="text-center text-slate-600 mt-6">
+          Already have an account?
+          <button type="button" onclick="showTab('login')"
+            class="text-blue-600 font-semibold underline">
+            Login
+          </button>
+        </p>
+
+      </form>
+
+
+      <!-- Footer -->
+      <div class="border-t border-slate-200 mt-9 pt-6 text-center">
+        <p class="text-slate-500 text-sm">
+          © 2026 Smart Car Care. All rights reserved.
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- JavaScript -->
+  <script>
+
+    function showTab(tab) {
+
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+
+      const loginTab = document.getElementById("loginTab");
+      const registerTab = document.getElementById("registerTab");
+
+      if (tab === "login") {
+
+        loginForm.classList.remove("hidden");
+        registerForm.classList.add("hidden");
+
+        loginTab.classList.add("active-tab");
+        loginTab.classList.remove("inactive-tab");
+
+        registerTab.classList.remove("active-tab");
+        registerTab.classList.add("inactive-tab");
+
+      } else {
+
+        registerForm.classList.remove("hidden");
+        loginForm.classList.add("hidden");
+
+        registerTab.classList.add("active-tab");
+        registerTab.classList.remove("inactive-tab");
+
+        loginTab.classList.remove("active-tab");
+        loginTab.classList.add("inactive-tab");
+
+      }
+
+    }
+
+  </script>
+
+</body>
+</html>
