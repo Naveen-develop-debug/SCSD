@@ -16,6 +16,16 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 @app.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest):
     conn = get_db_connection()

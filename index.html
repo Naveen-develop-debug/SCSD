@@ -349,8 +349,8 @@
 
     }
 
-    // Connect standalone validation.js to Login Form
-    document.getElementById("loginForm").addEventListener("submit", function (e) {
+    // Connect standalone validation.js + /login API to Login Form
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
       e.preventDefault();
 
       const emailInput = document.getElementById("loginEmail");
@@ -370,12 +370,33 @@
         if (result.errors.email) showError(emailInput, emailError, result.errors.email);
         if (result.errors.password) showError(passwordInput, passwordError, result.errors.password);
       } else {
-        alert("Login validation passed! Ready to connect to /login API.");
+        try {
+          const response = await fetch("http://127.0.0.1:8000/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: emailInput.value.trim(),
+              password: passwordInput.value
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showError(passwordInput, passwordError, data.detail || "Invalid email or password");
+          } else {
+            localStorage.setItem("access_token", data.access_token);
+            localStorage.setItem("user", JSON.stringify(data.user));
+            alert(`Welcome back, ${data.user.full_name}!`);
+          }
+        } catch (err) {
+          showError(passwordInput, passwordError, "Cannot connect to backend server. Make sure FastAPI is running.");
+        }
       }
     });
 
-    // Connect standalone validation.js to Register Form
-    document.getElementById("registerForm").addEventListener("submit", function (e) {
+    // Connect standalone validation.js + /register API to Register Form
+    document.getElementById("registerForm").addEventListener("submit", async function (e) {
       e.preventDefault();
 
       const fullNameInput = document.getElementById("regFullName");
@@ -410,7 +431,30 @@
         if (result.errors.password) showError(passwordInput, passwordError, result.errors.password);
         if (result.errors.confirm_password) showError(confirmInput, confirmError, result.errors.confirm_password);
       } else {
-        alert("Registration validation passed! Ready to connect to /register API.");
+        try {
+          const response = await fetch("http://127.0.0.1:8000/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              full_name: fullNameInput.value.trim(),
+              email: emailInput.value.trim(),
+              phone: phoneInput.value.trim() || null,
+              password: passwordInput.value
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showError(emailInput, emailError, data.detail || "Registration failed");
+          } else {
+            alert("Account created successfully! Please login.");
+            document.getElementById("registerForm").reset();
+            showTab("login");
+          }
+        } catch (err) {
+          showError(emailInput, emailError, "Cannot connect to backend server. Make sure FastAPI is running.");
+        }
       }
     });
 
