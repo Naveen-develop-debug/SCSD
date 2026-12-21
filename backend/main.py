@@ -1,22 +1,11 @@
 from fastapi import FastAPI, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, EmailStr, Field
 import mysql.connector
 from db import get_db_connection
 from auth import hash_password, verify_password, create_access_token
 
 app = FastAPI(title="Smart Car Service Booking System - Auth API")
-
-class RegisterRequest(BaseModel):
-    full_name: str
-    email: EmailStr
-    phone: str | None = None
-    password: str
-
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
-
-from fastapi.middleware.cors import CORSMiddleware
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,6 +14,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2)
+    email: EmailStr
+    phone: str | None = None
+    password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
 
 @app.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest):
