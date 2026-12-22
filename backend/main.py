@@ -7,6 +7,10 @@ from auth import hash_password, verify_password, create_access_token
 
 app = FastAPI(title="Smart Car Service Booking System - Auth API")
 
+from vehicles import router as vehicles_router
+
+app.include_router(vehicles_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
