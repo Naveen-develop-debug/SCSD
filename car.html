@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,16 +47,16 @@
 
             <a href="index.html" class="flex items-center gap-3">
                 <div class="bg-blue-600 rounded-xl p-3">
-  <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"
-    viewBox="0 0 24 24" fill="none" stroke="white"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M5 17h14l1.5-5-2-5H5.5l-2 5L5 17Z"/>
-    <path d="M3.5 12h17"/>
-    <circle cx="7" cy="17" r="2"/>
-    <circle cx="17" cy="17" r="2"/>
-    <path d="M8 7l1-3h6l1 3"/>
-  </svg>
-</div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38"
+                        viewBox="0 0 24 24" fill="none" stroke="white"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 17h14l1.5-5-2-5H5.5l-2 5L5 17Z"/>
+                        <path d="M3.5 12h17"/>
+                        <circle cx="7" cy="17" r="2"/>
+                        <circle cx="17" cy="17" r="2"/>
+                        <path d="M8 7l1-3h6l1 3"/>
+                    </svg>
+                </div>
 
                 <span class="text-xl md:text-2xl font-bold text-slate-900">
                     Smart Car Care
@@ -252,6 +251,10 @@
                 </div>
 
 
+                <!-- Inline Status Message (Replaces alert & confirm popups) -->
+                <div id="statusMessage" class="hidden mt-5 px-4 py-3 rounded-xl text-sm font-semibold"></div>
+
+
                 <!-- Buttons -->
                 <div class="flex flex-col sm:flex-row gap-3 mt-7">
 
@@ -337,6 +340,24 @@
         let vehicles = JSON.parse(localStorage.getItem("smartCarVehicles")) || [];
 
         let editIndex = -1;
+        let messageTimer = null;
+
+
+        // Show inline status message instead of browser alert()/confirm()
+        function showMessage(text, isError = false) {
+            const statusMsg = document.getElementById("statusMessage");
+            statusMsg.textContent = text;
+            statusMsg.className = isError
+                ? "mt-5 px-4 py-3 rounded-xl text-sm font-semibold bg-red-100 text-red-700"
+                : "mt-5 px-4 py-3 rounded-xl text-sm font-semibold bg-green-100 text-green-700";
+
+            if (messageTimer) {
+                clearTimeout(messageTimer);
+            }
+            messageTimer = setTimeout(() => {
+                statusMsg.className = "hidden";
+            }, 3000);
+        }
 
 
         // Add or update vehicle
@@ -352,7 +373,7 @@
             const driveArea = document.getElementById("driveArea").value;
 
             if (!make || !model || !year || mileage < 0 || year < 1900 || year > 2026) {
-                alert("Please enter valid vehicle details.");
+                showMessage("Please enter valid vehicle details.", true);
                 return;
             }
 
@@ -367,10 +388,10 @@
 
             if (editIndex === -1) {
                 vehicles.push(vehicle);
-                alert("Vehicle added successfully!");
+                showMessage("Vehicle added successfully!");
             } else {
                 vehicles[editIndex] = vehicle;
-                alert("Vehicle updated successfully!");
+                showMessage("Vehicle updated successfully!");
                 editIndex = -1;
             }
 
@@ -521,25 +542,19 @@
         }
 
 
-        // Delete vehicle
+        // Delete vehicle (no popup)
         function deleteVehicle(index) {
+            vehicles.splice(index, 1);
 
-            const confirmDelete = confirm("Are you sure you want to delete this vehicle?");
+            saveVehicles();
+            displayVehicles();
+            showMessage("Vehicle deleted successfully.");
 
-            if (confirmDelete) {
-
-                vehicles.splice(index, 1);
-
-                saveVehicles();
-                displayVehicles();
-
-                if (editIndex === index) {
-                    editIndex = -1;
-                    document.getElementById("vehicleForm").reset();
-                    document.getElementById("submitButton").textContent = "+ Add Vehicle";
-                }
+            if (editIndex === index) {
+                editIndex = -1;
+                document.getElementById("vehicleForm").reset();
+                document.getElementById("submitButton").textContent = "+ Add Vehicle";
             }
-
         }
 
 
