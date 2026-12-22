@@ -387,7 +387,7 @@
           } else {
             localStorage.setItem("access_token", data.access_token);
             localStorage.setItem("user", JSON.stringify(data.user));
-            alert(`Welcome back, ${data.user.full_name}!`);
+            window.location.href = "car.html";
           }
         } catch (err) {
           showError(passwordInput, passwordError, "Cannot connect to backend server. Make sure FastAPI is running.");
@@ -447,11 +447,10 @@
 
           if (!response.ok) {
             showError(emailInput, emailError, data.detail || "Registration failed");
-          } else {
-            alert("Account created successfully! Please login.");
-            document.getElementById("registerForm").reset();
-            showTab("login");
-          }
+         } else {
+            alert("Account created successfully!");
+            window.location.href = "car.html";
+        }
         } catch (err) {
           showError(emailInput, emailError, "Cannot connect to backend server. Make sure FastAPI is running.");
         }
