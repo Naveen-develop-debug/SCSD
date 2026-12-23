@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Service recommendations | Smart Car Service</title>
+    <link rel="stylesheet" href="/assets/css/recommendations.css">
+</head>
+<body>
+    <main class="booking-shell">
+        <header class="page-header">
+            <p class="eyebrow">SMART CAR SERVICE</p>
+            <h1>Find the right service</h1>
+            <p>Share your car's usage to see a maintenance recommendation.</p>
+        </header>
+
+        <form id="recommendation-form" class="vehicle-form">
+            <label>
+                Current mileage
+                <input name="current_mileage" type="number" min="0" max="1000000"
+                       value="30000" required>
+            </label>
+            <label>
+                Mileage at last service
+                <input name="last_service_mileage" type="number" min="0"
+                       max="1000000" value="29000" required>
+            </label>
+            <label>
+                Driving pattern
+                <select name="driving_pattern" required>
+                    <option value="city_stop_go">City stop-and-go</option>
+                    <option value="highway">Mostly highway</option>
+                    <option value="mixed" selected>Mixed</option>
+                </select>
+            </label>
+            <label>
+                Vehicle age (years)
+                <input name="vehicle_age_years" type="number" min="0" max="80"
+                       value="4" required>
+            </label>
+            <label class="full-width">
+                Symptoms (optional, one per line; up to 5)
+                <textarea name="symptoms" rows="3" maxlength="504"
+                          placeholder="For example: brake warning light"></textarea>
+            </label>
+            <button type="submit" class="primary-button">Get recommendation</button>
+        </form>
+
+        <p id="request-status" class="status-message" role="status" aria-live="polite"></p>
+        <section id="recommendation-card" class="recommendation-card" hidden
+                 aria-labelledby="recommendation-title"></section>
+    </main>
+    <script src="/assets/js/recommendations.js" defer></script>
+</body>
+</html>

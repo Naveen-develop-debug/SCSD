@@ -1,0 +1,177 @@
+:root {
+    color-scheme: light;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color: #172b3a;
+    background: #f3f6f8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.booking-shell {
+    width: min(900px, calc(100% - 32px));
+    margin: 48px auto;
+}
+
+.page-header {
+    margin-bottom: 24px;
+}
+
+.eyebrow {
+    color: #267c71;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+.vehicle-form,
+.recommendation-card {
+    padding: 24px;
+    border: 1px solid #dce5e9;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(23 43 58 / 6%);
+}
+
+.vehicle-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+label {
+    display: grid;
+    gap: 8px;
+    color: #344b5a;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #c8d5dc;
+    border-radius: 7px;
+    color: inherit;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+.full-width,
+.primary-button {
+    grid-column: 1 / -1;
+}
+
+.primary-button,
+.select-package {
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: #176f65;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.primary-button:hover,
+.select-package:hover {
+    background: #10584f;
+}
+
+.primary-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.status-message {
+    min-height: 1.4em;
+    margin: 16px 0;
+    color: #8a3d25;
+}
+
+.recommendation-card {
+    margin-top: 20px;
+}
+
+.recommendation-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.recommendation-badge {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #e3f3ed;
+    color: #176f65;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.recommendation-badge.fallback {
+    background: #fff2d6;
+    color: #76520d;
+}
+
+.package-price {
+    margin: 8px 0 16px;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.package-inclusions {
+    padding-left: 20px;
+}
+
+.why-box {
+    margin: 18px 0;
+    padding: 14px;
+    border-left: 3px solid #267c71;
+    background: #f3f8f7;
+}
+
+.alternative {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #dce5e9;
+}
+
+.catalog-notice {
+    margin: 18px 0 0;
+    color: #76520d;
+    font-size: 0.88rem;
+}
+
+@media (max-width: 600px) {
+    .booking-shell {
+        margin: 24px auto;
+    }
+
+    .vehicle-form,
+    .recommendation-card {
+        padding: 18px;
+    }
+
+    .vehicle-form {
+        grid-template-columns: 1fr;
+    }
+}
