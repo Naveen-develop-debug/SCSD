@@ -108,16 +108,20 @@ def get_vehicle_by_id(vehicle_id: int):
 
 # 3. Edit Mileage (PATCH /vehicles/{vehicle_id}/mileage)
 @router.patch("/{vehicle_id}/mileage")
-def update_mileage(vehicle_id: int, payload: MileageUpdate):
+def update_mileage(vehicle_id: int, payload: MileageUpdate, user_id: int | None = None):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute(
-            "SELECT id, mileage FROM vehicles WHERE id = %s",
+            "SELECT id, user_id, mileage FROM vehicles WHERE id = %s",
             (vehicle_id,),
         )
         vehicle = cursor.fetchone()
         if not vehicle:
+            raise HTTPException(status_code=404, detail="Vehicle not found")
+
+        # A user can only change their own vehicle
+        if user_id is not None and vehicle["user_id"] != user_id:
             raise HTTPException(status_code=404, detail="Vehicle not found")
 
         if payload.mileage < vehicle["mileage"]:
@@ -137,6 +141,31 @@ def update_mileage(vehicle_id: int, payload: MileageUpdate):
             "vehicle_id": vehicle_id,
             "new_mileage": payload.mileage,
         }
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# 4. Delete Vehicle (DELETE /vehicles/{vehicle_id}?user_id=1)
+@router.delete("/{vehicle_id}")
+def delete_vehicle(vehicle_id: int, user_id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT id, user_id FROM vehicles WHERE id = %s",
+            (vehicle_id,),
+        )
+        vehicle = cursor.fetchone()
+
+        # Same message for "missing" and "belongs to someone else"
+        if not vehicle or vehicle["user_id"] != user_id:
+            raise HTTPException(status_code=404, detail="Vehicle not found")
+
+        cursor.execute("DELETE FROM vehicles WHERE id = %s", (vehicle_id,))
+        conn.commit()
+
+        return {"message": "Vehicle deleted successfully", "vehicle_id": vehicle_id}
     finally:
         cursor.close()
         conn.close()

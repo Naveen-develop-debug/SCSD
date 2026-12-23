@@ -73,6 +73,12 @@
                    class="text-blue-600 font-semibold">
                     My Garage
                 </a>
+
+                <button type="button"
+                        id="logoutButton"
+                        class="text-slate-600 hover:text-red-600 font-medium">
+                    Logout
+                </button>
             </div>
 
         </div>
@@ -220,32 +226,19 @@
                     </div>
 
 
-                    <!-- Average KM -->
+                    <!-- License Plate -->
                     <div>
                         <label class="block text-slate-700 font-medium mb-2">
-                            Average Distance (km/day)
+                            License Plate *
                         </label>
 
-                        <input type="number"
-                               id="average"
+                        <input type="text"
+                               id="licensePlate"
                                class="input-field"
-                               placeholder="e.g. 30"
-                               min="0">
-                    </div>
-
-
-                    <!-- Drive Area -->
-                    <div>
-                        <label class="block text-slate-700 font-medium mb-2">
-                            Driving Area
-                        </label>
-
-                        <select id="driveArea" class="input-field">
-                            <option value="">Select driving area</option>
-                            <option value="City">City</option>
-                            <option value="Highway">Highway</option>
-                            <option value="Mixed">Mixed</option>
-                        </select>
+                               placeholder="e.g. CAB-1234"
+                               minlength="2"
+                               maxlength="20"
+                               required>
                     </div>
 
                 </div>
@@ -336,10 +329,29 @@
     <!-- JavaScript -->
     <script>
 
-        // Store vehicle details in the browser for this standalone UI
-        let vehicles = JSON.parse(localStorage.getItem("smartCarVehicles")) || [];
+        const API_BASE = "http://127.0.0.1:8000";
 
-        let editIndex = -1;
+        // Logged-in user (saved by index.html after a successful login)
+        let currentUser = null;
+        try {
+            currentUser = JSON.parse(localStorage.getItem("user"));
+        } catch (error) {
+            currentUser = null;
+        }
+        const userId = currentUser ? (currentUser.id ?? currentUser.user_id) : null;
+
+        // Not logged in -> go back to the login page
+        if (!userId) {
+            window.location.replace("index.html");
+        }
+
+        // Old versions saved vehicles in the browser. Remove that shared list.
+        localStorage.removeItem("smartCarVehicles");
+
+        // Vehicles of the logged-in user only (loaded from the database)
+        let vehicles = [];
+
+        let editId = null;
         let messageTimer = null;
 
 
@@ -360,8 +372,62 @@
         }
 
 
-        // Add or update vehicle
-        document.getElementById("vehicleForm").addEventListener("submit", function(event) {
+        // Send a request to the FastAPI backend and return the JSON result
+        async function apiRequest(path, options = {}) {
+            let response;
+            try {
+                response = await fetch(API_BASE + path, {
+                    headers: { "Content-Type": "application/json" },
+                    ...options
+                });
+            } catch (error) {
+                throw new Error("Cannot connect to backend server. Make sure FastAPI is running.");
+            }
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = null;
+            }
+
+            if (!response.ok) {
+                let detail = data && data.detail;
+                if (Array.isArray(detail)) {
+                    detail = detail.map(item => item.msg).join(", ");
+                }
+                throw new Error(detail || "Request failed (" + response.status + ")");
+            }
+            return data;
+        }
+
+
+        // Load this user's vehicles from the database
+        async function loadVehicles() {
+            try {
+                const data = await apiRequest("/vehicles?user_id=" + encodeURIComponent(userId));
+                vehicles = data.vehicles;
+                displayVehicles();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+
+        // Lock or unlock the fields that cannot be changed while editing
+        function setEditMode(isEditing) {
+            ["make", "model", "year", "licensePlate"].forEach(function(id) {
+                const field = document.getElementById(id);
+                field.disabled = isEditing;
+                field.classList.toggle("opacity-60", isEditing);
+            });
+            document.getElementById("submitButton").textContent =
+                isEditing ? "Update Mileage" : "+ Add Vehicle";
+        }
+
+
+        // Add vehicle, or update mileage when editing
+        document.getElementById("vehicleForm").addEventListener("submit", async function(event) {
 
             event.preventDefault();
 
@@ -369,45 +435,48 @@
             const model = document.getElementById("model").value.trim();
             const year = Number(document.getElementById("year").value);
             const mileage = Number(document.getElementById("mileage").value);
-            const average = Number(document.getElementById("average").value) || 0;
-            const driveArea = document.getElementById("driveArea").value;
+            const licensePlate = document.getElementById("licensePlate").value.trim().toUpperCase();
 
-            if (!make || !model || !year || mileage < 0 || year < 1900 || year > 2026) {
+            if (!make || !model || !year || mileage < 0 || year < 1900 || year > 2026 || licensePlate.length < 2) {
                 showMessage("Please enter valid vehicle details.", true);
                 return;
             }
 
-            const vehicle = {
-                make: make,
-                model: model,
-                year: year,
-                mileage: mileage,
-                average: average,
-                driveArea: driveArea
-            };
+            try {
+                if (editId === null) {
+                    await apiRequest("/vehicles", {
+                        method: "POST",
+                        body: JSON.stringify({
+                            user_id: userId,
+                            make: make,
+                            model: model,
+                            year: year,
+                            license_plate: licensePlate,
+                            mileage: mileage
+                        })
+                    });
+                    showMessage("Vehicle added successfully!");
+                } else {
+                    await apiRequest(
+                        "/vehicles/" + editId + "/mileage?user_id=" + encodeURIComponent(userId),
+                        {
+                            method: "PATCH",
+                            body: JSON.stringify({ mileage: mileage })
+                        }
+                    );
+                    showMessage("Mileage updated successfully!");
+                    editId = null;
+                }
 
-            if (editIndex === -1) {
-                vehicles.push(vehicle);
-                showMessage("Vehicle added successfully!");
-            } else {
-                vehicles[editIndex] = vehicle;
-                showMessage("Vehicle updated successfully!");
-                editIndex = -1;
+                setEditMode(false);
+                document.getElementById("vehicleForm").reset();
+                await loadVehicles();
+
+            } catch (error) {
+                showMessage(error.message, true);
             }
 
-            saveVehicles();
-            document.getElementById("vehicleForm").reset();
-            document.getElementById("submitButton").textContent = "+ Add Vehicle";
-
-            displayVehicles();
-
         });
-
-
-        // Save vehicle details in local browser storage
-        function saveVehicles() {
-            localStorage.setItem("smartCarVehicles", JSON.stringify(vehicles));
-        }
 
 
         // Display vehicle cards
@@ -422,7 +491,7 @@
 
             let total = 0;
 
-            vehicles.forEach(function(vehicle, index) {
+            vehicles.forEach(function(vehicle) {
 
                 total += Number(vehicle.mileage);
 
@@ -436,7 +505,7 @@
                         <div class="flex justify-between items-center">
                             <span class="text-3xl">🚗</span>
                             <span class="text-sm bg-white/20 px-3 py-1 rounded-full">
-                                ${vehicle.year}
+                                ${escapeHTML(vehicle.year ?? "")}
                             </span>
                         </div>
 
@@ -455,30 +524,25 @@
                         <div class="space-y-3 text-sm">
 
                             <div class="flex justify-between">
+                                <span class="text-slate-500">License Plate</span>
+                                <strong class="text-slate-800">${escapeHTML(vehicle.license_plate)}</strong>
+                            </div>
+
+                            <div class="flex justify-between">
                                 <span class="text-slate-500">Mileage</span>
-                                <strong class="text-slate-800">${vehicle.mileage.toLocaleString()} km</strong>
-                            </div>
-
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Average km/day</span>
-                                <strong class="text-slate-800">${vehicle.average}</strong>
-                            </div>
-
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Driving Area</span>
-                                <strong class="text-slate-800">${escapeHTML(vehicle.driveArea || "Not selected")}</strong>
+                                <strong class="text-slate-800">${Number(vehicle.mileage).toLocaleString()} km</strong>
                             </div>
 
                         </div>
 
                         <div class="flex gap-3 mt-6">
 
-                            <button onclick="editVehicle(${index})"
+                            <button onclick="editVehicle(${Number(vehicle.id)})"
                                     class="flex-1 bg-blue-50 text-blue-600 py-2 rounded-lg font-semibold hover:bg-blue-100">
                                 Edit
                             </button>
 
-                            <button onclick="deleteVehicle(${index})"
+                            <button onclick="deleteVehicle(${Number(vehicle.id)})"
                                     class="flex-1 bg-red-50 text-red-600 py-2 rounded-lg font-semibold hover:bg-red-100">
                                 Delete
                             </button>
@@ -518,21 +582,26 @@
         }
 
 
-        // Edit vehicle
-        function editVehicle(index) {
+        // Edit vehicle (the backend only allows changing the mileage)
+        function editVehicle(id) {
 
-            const vehicle = vehicles[index];
+            const vehicle = vehicles.find(function(item) {
+                return item.id === id;
+            });
+            if (!vehicle) {
+                return;
+            }
 
             document.getElementById("make").value = vehicle.make;
             document.getElementById("model").value = vehicle.model;
             document.getElementById("year").value = vehicle.year;
+            document.getElementById("licensePlate").value = vehicle.license_plate;
             document.getElementById("mileage").value = vehicle.mileage;
-            document.getElementById("average").value = vehicle.average;
-            document.getElementById("driveArea").value = vehicle.driveArea;
 
-            editIndex = index;
+            editId = id;
+            setEditMode(true);
 
-            document.getElementById("submitButton").textContent = "Update Vehicle";
+            showMessage("Only the mileage can be updated for an existing vehicle.");
 
             window.scrollTo({
                 top: 0,
@@ -543,33 +612,46 @@
 
 
         // Delete vehicle (no popup)
-        function deleteVehicle(index) {
-            vehicles.splice(index, 1);
+        async function deleteVehicle(id) {
+            try {
+                await apiRequest(
+                    "/vehicles/" + id + "?user_id=" + encodeURIComponent(userId),
+                    { method: "DELETE" }
+                );
 
-            saveVehicles();
-            displayVehicles();
-            showMessage("Vehicle deleted successfully.");
+                if (editId === id) {
+                    editId = null;
+                    setEditMode(false);
+                    document.getElementById("vehicleForm").reset();
+                }
 
-            if (editIndex === index) {
-                editIndex = -1;
-                document.getElementById("vehicleForm").reset();
-                document.getElementById("submitButton").textContent = "+ Add Vehicle";
+                await loadVehicles();
+                showMessage("Vehicle deleted successfully.");
+            } catch (error) {
+                showMessage(error.message, true);
             }
         }
 
 
         // Clear form
         document.getElementById("cancelButton").addEventListener("click", function() {
-
-            editIndex = -1;
-
-            document.getElementById("submitButton").textContent = "+ Add Vehicle";
-
+            editId = null;
+            setEditMode(false);
         });
 
 
-        // Display saved vehicles when page opens
-        displayVehicles();
+        // Logout
+        document.getElementById("logoutButton").addEventListener("click", function() {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        });
+
+
+        // Load this user's saved vehicles when page opens
+        if (userId) {
+            loadVehicles();
+        }
 
     </script>
 
