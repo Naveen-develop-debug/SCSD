@@ -18,7 +18,18 @@ using this flow for real bookings.
 From the repository root, copy `.env.example` to `.env`. Set `GEMINI_API_KEY`
 only in that local, ignored file or in the deployment environment. Set
 `AI_RECOMMENDATIONS_ENABLED=true` to enable Gemini; otherwise the endpoint uses
-rules only. `GEMINI_MODEL` defaults to `gemini-2.0-flash`.
+rules only. `GEMINI_MODEL` defaults to `gemini-3.6-flash`, a stable Flash model
+that supports structured output.
+
+If the response still shows `Rule-Based Fallback`, check that the running
+server loaded the repository-root `.env`, that the AI flag is `true`, and that
+the key is configured (do not print or share it). Restart Uvicorn after changing
+environment settings. When Gemini fails, the server log now includes a
+redacted, shortened provider error with candidate count, finish reason, block
+reason, and response length (not raw response text). Gemini requests have a
+30-second deadline, a 1,024-token output cap, and low thinking level to reduce
+truncation on this short recommendation task; an API deadline or outage still
+uses rules.
 
 Install `backend/requirements.txt`, then run from the `backend` directory:
 

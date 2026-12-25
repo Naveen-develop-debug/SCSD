@@ -49,12 +49,18 @@
 
         const heading = document.createElement("div");
         heading.className = "recommendation-heading";
-        addText(heading, "h2", "", "AI Recommended For You");
+        const isAiRecommendation = result.source === "gemini";
+        addText(
+            heading,
+            "h2",
+            "",
+            isAiRecommendation ? "AI Recommended For You" : "Recommended For You"
+        );
         const badge = addText(
             heading,
             "span",
-            `recommendation-badge${result.source === "gemini" ? "" : " fallback"}`,
-            result.source === "gemini" ? "AI Recommended" : "Rule-Based Fallback"
+            `recommendation-badge${isAiRecommendation ? "" : " fallback"}`,
+            isAiRecommendation ? "AI Recommended" : "Rule-Based Fallback"
         );
         badge.setAttribute("aria-label", `Recommendation source: ${badge.textContent}`);
         card.appendChild(heading);
@@ -94,6 +100,11 @@
             .split(/\r?\n/)
             .map((symptom) => symptom.trim())
             .filter(Boolean);
+        if (symptoms.length > 5) {
+            card.hidden = true;
+            status.textContent = "Please enter up to 5 symptoms";
+            return;
+        }
         const payload = {
             current_mileage: Number(data.get("current_mileage")),
             last_service_mileage: Number(data.get("last_service_mileage")),

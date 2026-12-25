@@ -45,10 +45,20 @@ class RecommendationService:
                 source = "gemini"
             except Exception as error:
                 # Keep the booking flow available, while making outages diagnosable.
+                error_detail = " ".join(str(error).split())
+                api_key = os.getenv("GEMINI_API_KEY", "").strip()
+                if api_key:
+                    error_detail = error_detail.replace(api_key, "[redacted]")
                 logger.warning(
-                    "Gemini recommendation unavailable (%s); using rule fallback",
+                    "Gemini recommendation unavailable (%s): %s; "
+                    "using rule fallback",
                     type(error).__name__,
+                    error_detail[:500] or "no error details provided",
                 )
+        else:
+            logger.info(
+                "AI recommendations are disabled; using deterministic rule fallback"
+            )
 
         if recommendation is None:
             recommended_id = baseline.recommended_package_id

@@ -1,6 +1,6 @@
 """Validated API and structured model-output contracts."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -17,12 +17,19 @@ class RecommendationRequest(BaseModel):
     last_service_mileage: int = Field(ge=0, le=1_000_000)
     driving_pattern: DrivingPattern
     vehicle_age_years: int = Field(ge=0, le=80)
-    symptoms: list[str] = Field(default_factory=list, max_length=5)
+    symptoms: list[str] = Field(default_factory=list)
 
-    @field_validator("symptoms")
+    @field_validator("symptoms", mode="before")
     @classmethod
-    def clean_symptoms(cls, symptoms: list[str]) -> list[str]:
-        cleaned = [symptom.strip() for symptom in symptoms]
+    def clean_symptoms(cls, symptoms: Any) -> Any:
+        if not isinstance(symptoms, list):
+            return symptoms
+        if len(symptoms) > 5:
+            raise ValueError("Please enter up to 5 symptoms")
+        cleaned = [
+            symptom.strip() if isinstance(symptom, str) else symptom
+            for symptom in symptoms
+        ]
         if any(not symptom or len(symptom) > 100 for symptom in cleaned):
             raise ValueError("each symptom must contain 1 to 100 characters")
         return cleaned
@@ -35,7 +42,7 @@ class RecommendationRequest(BaseModel):
 
 
 class GeminiRecommendation(BaseModel):
-    """Strict structured output requested from Gemini; package details are excluded."""
+    """Strict structured output contract; package details are excluded."""
 
     model_config = ConfigDict(extra="forbid")
 
