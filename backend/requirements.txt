@@ -3,10 +3,6 @@ uvicorn
 mysql-connector-python
 passlib[bcrypt]
 pydantic[email]
-<<<<<<< HEAD
-python-jose[cryptography]
-=======
 python-jose[cryptography]
 google-genai
 python-dotenv
->>>>>>> 7e17a2d4d109a7a3efd8329543094c7108dc4a70

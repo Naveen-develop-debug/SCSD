@@ -1,19 +1,11 @@
-<<<<<<< HEAD
 from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 import mysql.connector
-from db import get_db_connection
-from auth import hash_password, verify_password, create_access_token
-
-app = FastAPI(title="Smart Car Service Booking System - Auth API")
-=======
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, EmailStr
-import mysql.connector
 from dotenv import load_dotenv
 
 from db import get_db_connection
@@ -23,6 +15,15 @@ from recommendations.router import router as recommendations_router
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 app = FastAPI(title="Smart Car Service Booking System")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(recommendations_router, prefix="/api")
 app.mount(
     "/assets",
@@ -36,7 +37,6 @@ def booking_page():
     return FileResponse(
         Path(__file__).resolve().parents[1] / "frontend" / "booking.html"
     )
->>>>>>> 7e17a2d4d109a7a3efd8329543094c7108dc4a70
 
 class RegisterRequest(BaseModel):
     full_name: str

@@ -23,6 +23,8 @@ CRITICAL_SYMPTOM_TERMS = (
     "warning light",
     "engine",
     "fluid leak",
+    "oil leak",
+    "steering",
 )
 
 

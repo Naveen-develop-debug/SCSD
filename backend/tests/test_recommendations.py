@@ -73,6 +73,18 @@ class RecommendationFallbackTests(unittest.TestCase):
             result = RecommendationService().recommend(request())
         self.assertEqual(result.source, "rule_fallback")
 
+    def test_disabled_ai_treats_steering_and_oil_leak_as_critical(self):
+        with patch.dict(os.environ, {"AI_RECOMMENDATIONS_ENABLED": "false"}):
+            for symptom in ("steering not working", "oil leak"):
+                with self.subTest(symptom=symptom):
+                    result = RecommendationService().recommend(
+                        request(symptoms=[symptom])
+                    )
+                    self.assertEqual(
+                        result.recommended_package_id, "comprehensive_service"
+                    )
+                    self.assertEqual(result.urgency, "high")
+
     def test_gemini_failure_uses_rule_fallback(self):
         def unavailable(_request, _baseline):
             raise RuntimeError("simulated API failure")
