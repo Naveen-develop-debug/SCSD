@@ -1,6 +1,10 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+<<<<<<< HEAD
 from pydantic import BaseModel, EmailStr
+=======
+from pydantic import BaseModel, EmailStr, Field
+>>>>>>> be48405a65d402b4211074f9e43f43c4efef43b1
 import mysql.connector
 from pathlib import Path
 
@@ -38,11 +42,23 @@ def booking_page():
         Path(__file__).resolve().parents[1] / "frontend" / "booking.html"
     )
 
+from vehicles import router as vehicles_router
+
+app.include_router(vehicles_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 class RegisterRequest(BaseModel):
-    full_name: str
+    full_name: str = Field(..., min_length=2)
     email: EmailStr
     phone: str | None = None
-    password: str
+    password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
 
 class LoginRequest(BaseModel):
     email: EmailStr
