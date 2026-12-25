@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 .env
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-=======
-__pycache__/
-*.pyc
->>>>>>> be48405a65d402b4211074f9e43f43c4efef43b1

@@ -1,10 +1,8 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-<<<<<<< HEAD
-from pydantic import BaseModel, EmailStr
-=======
+from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
->>>>>>> be48405a65d402b4211074f9e43f43c4efef43b1
 import mysql.connector
 from pathlib import Path
 
