@@ -230,6 +230,15 @@ class RecommendationFallbackTests(unittest.TestCase):
             result = RecommendationService().recommend(request())
         self.assertEqual(result.source, "rule_fallback")
 
+    def test_disabled_ai_old_vehicle_returns_package_matching_high_urgency(self):
+        with patch.dict(os.environ, {"AI_RECOMMENDATIONS_ENABLED": "false"}):
+            result = RecommendationService().recommend(
+                request(vehicle_age_years=15)
+            )
+        self.assertEqual(result.source, "rule_fallback")
+        self.assertEqual(result.recommended_package_id, "comprehensive_service")
+        self.assertEqual(result.urgency, "high")
+
     def test_gemini_failure_uses_rule_fallback(self):
         def unavailable(_request, _baseline):
             raise RuntimeError("simulated API failure")

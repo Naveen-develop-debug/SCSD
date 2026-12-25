@@ -57,6 +57,8 @@ def score_request(request: RecommendationRequest) -> RuleRecommendation:
         scores["standard_service"] += 15
     if request.vehicle_age_years >= 12:
         scores["comprehensive_service"] += 35
+    if request.vehicle_age_years >= 15:
+        scores["comprehensive_service"] += 60
 
     symptoms = [symptom.casefold() for symptom in request.symptoms]
     critical_symptoms = any(
