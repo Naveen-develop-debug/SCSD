@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book a Service | Smart Car Care</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .blue-button { background: linear-gradient(to right, #0866e9, #0797f5); }
+        .blue-button:hover { opacity: 0.9; }
+        .input-field {
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 16px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-field:focus { border-color: #3b82f6; }
+        button:disabled { cursor: not-allowed; }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-100 to-slate-200">
+
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center gap-3">
+                <div class="bg-blue-600 rounded-xl p-3 text-2xl leading-none">🚗</div>
+                <span class="text-xl md:text-2xl font-bold text-slate-900">Smart Car Care</span>
+            </a>
+            <div class="flex items-center gap-5">
+                <a href="index.html" class="text-slate-600 hover:text-blue-600 font-medium">Home</a>
+                <a href="book-service.html" class="text-blue-600 font-semibold">Book a Service</a>
+                <a href="dashboard.html" class="text-slate-600 hover:text-blue-600 font-medium">My Bookings</a>
+                <button type="button" id="logoutButton" class="text-slate-600 hover:text-red-600 font-medium">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-5 py-10">
+
+        <div class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900">Book a Service</h1>
+            <p class="text-slate-500 mt-2">Choose a package, then pick a date and an available time.</p>
+        </div>
+
+        <div id="statusMessage" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-semibold"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <div class="lg:col-span-2 space-y-8">
+
+                <!-- Step 1: package -->
+                <section class="bg-white rounded-2xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-slate-900 mb-1">1. Service package</h2>
+                    <p class="text-slate-500 text-sm mb-5">Select the package you need.</p>
+                    <div id="packageList" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                    <p id="packageEmpty" class="hidden text-slate-500 text-sm">No service packages are available right now.</p>
+                </section>
+
+                <!-- Step 2: date -->
+                <section class="bg-white rounded-2xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-slate-900 mb-1">2. Date</h2>
+                    <p class="text-slate-500 text-sm mb-5">Bookings can be made up to 60 days ahead.</p>
+                    <input type="date" id="bookingDate" class="input-field md:max-w-xs">
+                </section>
+
+                <!-- Step 3: time -->
+                <section class="bg-white rounded-2xl shadow-md p-6">
+                    <h2 class="text-xl font-bold text-slate-900 mb-1">3. Time</h2>
+                    <p id="slotHint" class="text-slate-500 text-sm mb-5">Choose a date to see available times.</p>
+                    <div id="slotList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+                </section>
+
+            </div>
+
+            <!-- Summary -->
+            <aside>
+                <div class="bg-white rounded-2xl shadow-md p-6 lg:sticky lg:top-6">
+                    <h2 class="text-xl font-bold text-slate-900 mb-5">Your booking</h2>
+
+                    <div class="space-y-4 text-sm">
+                        <div class="flex justify-between gap-4">
+                            <span class="text-slate-500">Package</span>
+                            <strong id="sumPackage" class="text-slate-800 text-right">Not selected</strong>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span class="text-slate-500">Date</span>
+                            <strong id="sumDate" class="text-slate-800 text-right">Not selected</strong>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span class="text-slate-500">Time</span>
+                            <strong id="sumTime" class="text-slate-800 text-right">Not selected</strong>
+                        </div>
+                        <div class="flex justify-between gap-4 pt-4 border-t border-slate-100">
+                            <span class="text-slate-500">Price</span>
+                            <strong id="sumPrice" class="text-slate-900 text-right">-</strong>
+                        </div>
+                    </div>
+
+                    <button type="button" id="confirmButton" disabled
+                            class="blue-button text-white w-full py-3 rounded-xl font-semibold mt-6 disabled:opacity-40">
+                        Confirm booking
+                    </button>
+
+                    <a id="viewBookingsLink" href="dashboard.html"
+                       class="hidden block text-center text-blue-600 font-semibold mt-4 hover:underline">
+                        View my bookings
+                    </a>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <footer class="text-center py-7 mt-10">
+        <p class="text-slate-500 text-sm">© 2026 Smart Car Care. All rights reserved.</p>
+    </footer>
+
+    <script>
+
+        const API_BASE = "http://127.0.0.1:8000";
+        const MAX_DAYS_AHEAD = 60;
+
+        // Logged-in user (saved by index.html after login)
+        let currentUser = null;
+        try {
+            currentUser = JSON.parse(localStorage.getItem("user"));
+        } catch (error) {
+            currentUser = null;
+        }
+        const userId = currentUser ? (currentUser.id ?? currentUser.user_id) : null;
+
+        if (!userId) {
+            window.location.replace("index.html");
+        }
+
+        let packages = [];
+        let slots = [];
+        let selected = { packageId: null, date: "", time: null };
+        let messageTimer = null;
+
+
+        function showMessage(text, isError = false) {
+            const box = document.getElementById("statusMessage");
+            box.textContent = text;
+            box.className = isError
+                ? "mb-6 px-4 py-3 rounded-xl text-sm font-semibold bg-red-100 text-red-700"
+                : "mb-6 px-4 py-3 rounded-xl text-sm font-semibold bg-green-100 text-green-700";
+            if (messageTimer) clearTimeout(messageTimer);
+            messageTimer = setTimeout(() => { box.className = "hidden"; }, 5000);
+        }
+
+
+        async function apiRequest(path, options = {}) {
+            let response;
+            try {
+                response = await fetch(API_BASE + path, {
+                    headers: { "Content-Type": "application/json" },
+                    ...options
+                });
+            } catch (error) {
+                throw new Error("Cannot connect to backend server. Make sure FastAPI is running.");
+            }
+
+            let data = null;
+            try { data = await response.json(); } catch (error) { data = null; }
+
+            if (!response.ok) {
+                let detail = data && data.detail;
+                if (Array.isArray(detail)) detail = detail.map(item => item.msg).join(", ");
+                throw new Error(detail || "Request failed (" + response.status + ")");
+            }
+            return data;
+        }
+
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, function(c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        function formatPrice(value) {
+            return "LKR " + Number(value).toLocaleString();
+        }
+
+        function formatTime(value) {            // "14:00" -> "2:00 PM"
+            const [h, m] = value.split(":").map(Number);
+            return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM");
+        }
+
+        function formatDate(value) {            // "2026-12-30" -> "Wed, 30 Dec 2026"
+            const [y, m, d] = value.split("-").map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString([], {
+                weekday: "short", day: "numeric", month: "short", year: "numeric"
+            });
+        }
+
+        function toInputDate(date) {
+            const pad = n => String(n).padStart(2, "0");
+            return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+        }
+
+
+        // ---------- Packages ----------
+        async function loadPackages() {
+            try {
+                const data = await apiRequest("/packages");
+                packages = data.packages;
+                renderPackages();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        function renderPackages() {
+            document.getElementById("packageEmpty").classList.toggle("hidden", packages.length > 0);
+            document.getElementById("packageList").innerHTML = packages.map(function(pkg) {
+                const isSelected = pkg.package_id === selected.packageId;
+                const style = isSelected
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-slate-200 bg-white hover:border-blue-300";
+                return `
+                    <button type="button" data-package="${escapeHTML(pkg.package_id)}"
+                            aria-pressed="${isSelected}"
+                            class="package-card text-left border-2 rounded-xl p-4 transition ${style}">
+                        <span class="block font-bold text-slate-900">${escapeHTML(pkg.package_name)}</span>
+                        <span class="block text-blue-600 font-semibold mt-1">${formatPrice(pkg.price_lkr)}</span>
+                        <span class="block text-slate-500 text-sm mt-2">${escapeHTML(pkg.description)}</span>
+                    </button>`;
+            }).join("");
+        }
+
+        document.getElementById("packageList").addEventListener("click", function(event) {
+            const card = event.target.closest(".package-card");
+            if (!card) return;
+            selected.packageId = card.dataset.package;
+            renderPackages();
+            renderSummary();
+        });
+
+
+        // ---------- Date and time slots ----------
+        function setupDateInput() {
+            const input = document.getElementById("bookingDate");
+            const today = new Date();
+            const last = new Date();
+            last.setDate(today.getDate() + MAX_DAYS_AHEAD);
+            input.min = toInputDate(today);
+            input.max = toInputDate(last);
+        }
+
+        document.getElementById("bookingDate").addEventListener("change", function(event) {
+            selected.date = event.target.value;
+            selected.time = null;
+            loadSlots();
+        });
+
+        async function loadSlots() {
+            slots = [];
+            renderSlots();
+            renderSummary();
+            if (!selected.date) return;
+
+            try {
+                const data = await apiRequest("/slots?date=" + encodeURIComponent(selected.date));
+                slots = data.slots;
+                renderSlots();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        function renderSlots() {
+            const hint = document.getElementById("slotHint");
+            const list = document.getElementById("slotList");
+
+            if (!selected.date) {
+                hint.textContent = "Choose a date to see available times.";
+                list.innerHTML = "";
+                return;
+            }
+            if (slots.length === 0) {
+                hint.textContent = "No time slots on this date. Choose another date.";
+                list.innerHTML = "";
+                return;
+            }
+            const freeCount = slots.filter(s => s.available).length;
+            hint.textContent = freeCount === 0
+                ? "All times are taken on this date. Choose another date."
+                : "Select a time. Unavailable times are greyed out.";
+
+            list.innerHTML = slots.map(function(slot) {
+                const isSelected = slot.time === selected.time;
+                let style = "border-slate-200 bg-white text-slate-800 hover:border-blue-300";
+                if (isSelected) style = "border-blue-500 bg-blue-600 text-white";
+                if (!slot.available) style = "border-slate-100 bg-slate-100 text-slate-400 line-through";
+                return `
+                    <button type="button" data-time="${slot.time}" ${slot.available ? "" : "disabled"}
+                            aria-pressed="${isSelected}"
+                            class="slot-button border-2 rounded-xl py-3 font-semibold transition ${style}">
+                        ${formatTime(slot.time)}
+                    </button>`;
+            }).join("");
+        }
+
+        document.getElementById("slotList").addEventListener("click", function(event) {
+            const button = event.target.closest(".slot-button");
+            if (!button || button.disabled) return;
+            selected.time = button.dataset.time;
+            renderSlots();
+            renderSummary();
+        });
+
+
+        // ---------- Summary and confirm ----------
+        function renderSummary() {
+            const pkg = packages.find(p => p.package_id === selected.packageId);
+            document.getElementById("sumPackage").textContent = pkg ? pkg.package_name : "Not selected";
+            document.getElementById("sumPrice").textContent = pkg ? formatPrice(pkg.price_lkr) : "-";
+            document.getElementById("sumDate").textContent = selected.date ? formatDate(selected.date) : "Not selected";
+            document.getElementById("sumTime").textContent = selected.time ? formatTime(selected.time) : "Not selected";
+            document.getElementById("confirmButton").disabled = !(pkg && selected.date && selected.time);
+        }
+
+        document.getElementById("confirmButton").addEventListener("click", async function() {
+            const button = this;
+            button.disabled = true;
+            try {
+                await apiRequest("/bookings", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        user_id: userId,
+                        package_id: selected.packageId,
+                        booking_date: selected.date,
+                        time_slot: selected.time,
+                        selection_type: "STANDARD"
+                    })
+                });
+                showMessage("Booking confirmed for " + formatDate(selected.date) + " at " + formatTime(selected.time) + ".");
+                document.getElementById("viewBookingsLink").classList.remove("hidden");
+                selected.time = null;
+                await loadSlots();
+            } catch (error) {
+                showMessage(error.message, true);
+                selected.time = null;
+                await loadSlots();       // refresh in case someone else took the slot
+            }
+        });
+
+
+        document.getElementById("logoutButton").addEventListener("click", function() {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        });
+
+
+        if (userId) {
+            setupDateInput();
+            renderSummary();
+            loadPackages();
+        }
+
+    </script>
+</body>
+</html>

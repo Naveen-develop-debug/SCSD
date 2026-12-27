@@ -3,8 +3,19 @@ from pydantic import BaseModel, EmailStr
 import mysql.connector
 from db import get_db_connection
 from auth import hash_password, verify_password, create_access_token
+from fastapi.middleware.cors import CORSMiddleware
+from booking_flow import router as booking_flow_router
 
 app = FastAPI(title="Smart Car Service Booking System - Auth API")
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(booking_flow_router)
 
 class RegisterRequest(BaseModel):
     full_name: str
