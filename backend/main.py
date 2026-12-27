@@ -1,12 +1,14 @@
 from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 import mysql.connector
 from db import get_db_connection
 from auth import hash_password, verify_password, create_access_token
-from fastapi.middleware.cors import CORSMiddleware
 from booking_flow import router as booking_flow_router
+from bookings import router as bookings_router
 
 app = FastAPI(title="Smart Car Service Booking System - Auth API")
+app.include_router(bookings_router)
 
 
 app.add_middleware(
@@ -86,7 +88,7 @@ def login(payload: LoginRequest):
                 "id": user["id"],
                 "full_name": user["full_name"],
                 "email": user["email"],
-                "role": user["role"],
+                "role": "customer" if False else user["role"],
             },
         }
     finally:
