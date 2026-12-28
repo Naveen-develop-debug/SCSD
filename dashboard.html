@@ -1,0 +1,485 @@
+dashboard_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings | Smart Car Care</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .blue-button { background: linear-gradient(to right, #0866e9, #0797f5); }
+        .blue-button:hover { opacity: 0.9; }
+        .input-field {
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-field:focus { border-color: #3b82f6; }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-100 to-slate-200">
+
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center gap-3">
+                <div class="bg-blue-600 rounded-xl p-3 text-2xl leading-none">🚗</div>
+                <span class="text-xl md:text-2xl font-bold text-slate-900">Smart Car Care</span>
+            </a>
+            <div class="flex items-center gap-5">
+                <a href="index.html" class="text-slate-600 hover:text-blue-600 font-medium">Home</a>
+                <a href="book-service.html" class="text-slate-600 hover:text-blue-600 font-medium">Book a Service</a>
+                <a href="dashboard.html" class="text-blue-600 font-semibold">My Bookings</a>
+
+                <div class="relative">
+                    <button type="button" id="notifToggle" class="relative text-slate-600 hover:text-blue-600 font-medium px-2 py-1">
+                        🔔
+                        <span id="notifBadge" class="hidden -top-1 -right-1 absolute bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <div id="notifPanel" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-30">
+                        <div class="flex justify-between items-center pb-2 mb-2 border-b border-slate-100">
+                            <span class="text-sm font-bold text-slate-900">Notifications</span>
+                            <button type="button" id="markAllReadBtn" class="text-xs text-blue-600 hover:underline">Mark all read</button>
+                        </div>
+                        <div id="notifList" class="space-y-2 max-h-72 overflow-y-auto text-xs text-slate-600">
+                            <p class="italic text-slate-400">No notifications yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="logoutButton" class="text-slate-600 hover:text-red-600 font-medium">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-5 py-10">
+
+        <div class="flex flex-wrap justify-between items-end gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900">My Bookings</h1>
+                <p class="text-slate-500 mt-2">
+                    View your service appointments. You can reschedule or cancel up to 24 hours before the slot.
+                </p>
+            </div>
+            <a href="book-service.html" class="blue-button text-white px-5 py-3 rounded-xl font-semibold text-sm">
+                + Book a Service
+            </a>
+        </div>
+
+        <div id="statusMessage" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-semibold"></div>
+
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold text-slate-900 mb-5">
+                Upcoming appointments <span id="upcomingCount" class="text-slate-400 font-semibold"></span>
+            </h2>
+            <div id="upcomingList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            <div id="upcomingEmpty" class="hidden bg-white rounded-2xl shadow-md p-10 text-center">
+                <h3 class="text-xl font-bold text-slate-800">No upcoming appointments</h3>
+                <p class="text-slate-500 mt-2">Booked services will appear here.</p>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="text-2xl font-bold text-slate-900 mb-5">
+                Past appointments <span id="pastCount" class="text-slate-400 font-semibold"></span>
+            </h2>
+            <div id="pastList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            <div id="pastEmpty" class="hidden bg-white rounded-2xl shadow-md p-10 text-center">
+                <h3 class="text-xl font-bold text-slate-800">No past appointments</h3>
+                <p class="text-slate-500 mt-2">Completed and cancelled bookings will appear here.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-7 mt-10">
+        <p class="text-slate-500 text-sm">© 2026 Smart Car Care. All rights reserved.</p>
+    </footer>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:8000";
+        const CHANGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+        let currentUser = null;
+        try {
+            currentUser = JSON.parse(localStorage.getItem("user"));
+        } catch (error) {
+            currentUser = null;
+        }
+        const userId = currentUser ? (currentUser.id ?? currentUser.user_id) : null;
+
+        if (!userId) {
+            window.location.replace("index.html");
+        }
+
+        let bookings = { upcoming: [], past: [] };
+        let notifications = [];
+        let openAction = null;
+        let messageTimer = null;
+
+        function showMessage(text, isError = false) {
+            const box = document.getElementById("statusMessage");
+            box.textContent = text;
+            box.className = isError
+                ? "mb-6 px-4 py-3 rounded-xl text-sm font-semibold bg-red-100 text-red-700"
+                : "mb-6 px-4 py-3 rounded-xl text-sm font-semibold bg-green-100 text-green-700";
+            if (messageTimer) clearTimeout(messageTimer);
+            messageTimer = setTimeout(() => { box.className = "hidden"; }, 4500);
+        }
+
+        async function apiRequest(path, options = {}) {
+            let response;
+            try {
+                response = await fetch(API_BASE + path, {
+                    headers: { "Content-Type": "application/json" },
+                    ...options
+                });
+            } catch (error) {
+                throw new Error("Cannot connect to backend server. Make sure FastAPI is running.");
+            }
+
+            let data = null;
+            try { data = await response.json(); } catch (error) { data = null; }
+
+            if (!response.ok) {
+                let detail = data && data.detail;
+                if (Array.isArray(detail)) detail = detail.map(item => item.msg).join(", ");
+                throw new Error(detail || "Request failed (" + response.status + ")");
+            }
+            return data;
+        }
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, function(c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        function toSlotDate(booking) {
+            const dateStr = String(booking.booking_date).slice(0, 10);
+            const timeStr = String(booking.time_slot || booking.slot_time || "00:00:00").slice(0, 8);
+            return new Date(`${dateStr}T${timeStr}`);
+        }
+
+        function formatSlotLabel(booking) {
+            return toSlotDate(booking).toLocaleString([], {
+                weekday: "short", year: "numeric", month: "short",
+                day: "numeric", hour: "numeric", minute: "2-digit"
+            });
+        }
+
+        function formatTimeOnly(slotStr) {
+            const [h, m] = String(slotStr).split(":").map(Number);
+            return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM");
+        }
+
+        function toInputDate(date) {
+            const pad = n => String(n).padStart(2, "0");
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function normalizeBookingsPayload(data) {
+            if (data && Array.isArray(data.upcoming) && Array.isArray(data.past)) {
+                return { upcoming: data.upcoming, past: data.past };
+            }
+            const rows = Array.isArray(data) ? data : (data?.bookings || []);
+            const now = Date.now();
+            const upcoming = [];
+            const past = [];
+            rows.forEach(row => {
+                const status = String(row.status || "").toUpperCase();
+                const apptMs = toSlotDate(row).getTime();
+                if (status !== "CANCELLED" && status !== "COMPLETED" && apptMs >= now) {
+                    upcoming.push(row);
+                } else {
+                    past.push(row);
+                }
+            });
+            return { upcoming, past };
+        }
+
+        function canModifyBooking(booking) {
+            if (typeof booking.can_modify === "boolean") return booking.can_modify;
+            const status = String(booking.status || "").toUpperCase();
+            if (status === "CANCELLED" || status === "COMPLETED") return false;
+            return (toSlotDate(booking).getTime() - Date.now()) >= CHANGE_WINDOW_MS;
+        }
+
+        async function loadBookings() {
+            try {
+                const data = await apiRequest("/bookings?user_id=" + encodeURIComponent(userId));
+                bookings = normalizeBookingsPayload(data);
+                render();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        function statusBadge(booking, isUpcoming) {
+            const status = String(booking.status || "PENDING").toUpperCase();
+            let label = "Pending";
+            let style = "bg-amber-100 text-amber-700";
+            if (status === "CONFIRMED") { label = "Confirmed"; style = "bg-blue-100 text-blue-700"; }
+            else if (status === "CANCELLED") { label = "Cancelled"; style = "bg-red-100 text-red-700"; }
+            else if (status === "COMPLETED") { label = "Completed"; style = "bg-green-100 text-green-700"; }
+            else if (!isUpcoming) { label = "Past"; style = "bg-slate-100 text-slate-600"; }
+            return `<span class="text-xs font-semibold px-3 py-1 rounded-full ${style}">${label}</span>`;
+        }
+
+        function actionPanel(booking) {
+            const bookingId = booking.booking_id ?? booking.id;
+            if (!openAction || openAction.id !== bookingId) return "";
+
+            if (openAction.type === "reschedule") {
+                const today = new Date();
+                const maxDate = new Date();
+                maxDate.setDate(today.getDate() + 60);
+
+                const slotButtons = (openAction.slots || []).map(slot => {
+                    const selected = slot.time === openAction.selectedTime;
+                    const cls = !slot.available
+                        ? "bg-slate-100 text-slate-400 line-through"
+                        : selected
+                            ? "bg-blue-600 text-white"
+                            : "bg-blue-50 text-blue-700 hover:bg-blue-100";
+                    return `<button type="button" ${slot.available ? "" : "disabled"}
+                                onclick="selectRescheduleSlot('${escapeHTML(slot.time)}')"
+                                class="text-xs font-semibold py-2 px-2 rounded-lg ${cls}">${formatTimeOnly(slot.time)}</button>`;
+                }).join("");
+
+                return `
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <label class="block text-slate-700 font-medium text-sm mb-2">New date</label>
+                        <input type="date" id="rescheduleDate-${bookingId}" class="input-field mb-3"
+                               min="${toInputDate(today)}" max="${toInputDate(maxDate)}"
+                               value="${escapeHTML(openAction.date)}"
+                               onchange="onRescheduleDateChange(${bookingId}, this.value)">
+                        <div class="grid grid-cols-3 gap-2">${slotButtons || '<span class="col-span-3 text-xs text-slate-400">Loading slots...</span>'}</div>
+                        <div class="flex gap-3 mt-4">
+                            <button type="button" onclick="saveReschedule(${bookingId})"
+                                    ${openAction.selectedTime ? "" : "disabled"}
+                                    class="blue-button text-white flex-1 py-2 rounded-lg font-semibold">Save new slot</button>
+                            <button type="button" onclick="closeAction()"
+                                    class="flex-1 bg-slate-100 text-slate-700 py-2 rounded-lg font-semibold hover:bg-slate-200">Close</button>
+                        </div>
+                    </div>`;
+            }
+
+            return `
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <p class="text-sm text-slate-700 font-medium">Cancel this appointment? This can't be undone.</p>
+                    <div class="flex gap-3 mt-3">
+                        <button type="button" onclick="confirmCancel(${bookingId})"
+                                class="flex-1 bg-red-600 text-white py-2 rounded-lg font-semibold hover:bg-red-700">Cancel appointment</button>
+                        <button type="button" onclick="closeAction()"
+                                class="flex-1 bg-slate-100 text-slate-700 py-2 rounded-lg font-semibold hover:bg-slate-200">Keep appointment</button>
+                    </div>
+                </div>`;
+        }
+
+        function bookingCard(booking, isUpcoming) {
+            const bookingId = booking.booking_id ?? booking.id;
+            const allowed = canModifyBooking(booking);
+            const title = booking.package_name || booking.service_type || `Package ${booking.package_id}`;
+            const tag = booking.selection_type === "AI_RECOMMENDED"
+                ? `<span class="text-[11px] font-semibold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full ml-2">AI Recommended</span>`
+                : "";
+
+            const buttons = isUpcoming ? `
+                <div class="flex gap-3 mt-5">
+                    <button type="button" onclick="openReschedule(${bookingId}, '${escapeHTML(String(booking.booking_date).slice(0, 10))}')"
+                            ${allowed ? "" : "disabled"}
+                            class="flex-1 bg-blue-50 text-blue-600 py-2 rounded-lg font-semibold hover:bg-blue-100">Reschedule</button>
+                    <button type="button" onclick="openCancel(${bookingId})"
+                            ${allowed ? "" : "disabled"}
+                            class="flex-1 bg-red-50 text-red-600 py-2 rounded-lg font-semibold hover:bg-red-100">Cancel</button>
+                </div>
+                ${allowed ? "" : `<p class="text-xs text-slate-500 mt-3">Cannot change within 24 hours</p>`}
+                ${actionPanel(booking)}` : "";
+
+            return `
+                <div class="bg-white rounded-2xl shadow-md p-6">
+                    <div class="flex justify-between items-start gap-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">${escapeHTML(title)}${tag}</h3>
+                            <p class="text-slate-500 text-sm mt-1">${formatSlotLabel(booking)}</p>
+                        </div>
+                        ${statusBadge(booking, isUpcoming)}
+                    </div>
+                    <p class="text-slate-500 text-xs mt-4">
+                        Booking #${escapeHTML(bookingId)} • Package ID: ${escapeHTML(booking.package_id)}
+                    </p>
+                    ${buttons}
+                </div>`;
+        }
+
+        function render() {
+            const sections = [
+                { key: "upcoming", isUpcoming: true },
+                { key: "past", isUpcoming: false }
+            ];
+            sections.forEach(section => {
+                const list = bookings[section.key] || [];
+                document.getElementById(section.key + "List").innerHTML =
+                    list.map(b => bookingCard(b, section.isUpcoming)).join("");
+                document.getElementById(section.key + "Empty").classList.toggle("hidden", list.length > 0);
+                document.getElementById(section.key + "Count").textContent = list.length ? `(${list.length})` : "";
+            });
+        }
+
+        async function openReschedule(id, currentDate) {
+            openAction = { id, type: "reschedule", date: currentDate, slots: [], selectedTime: null };
+            render();
+            await onRescheduleDateChange(id, currentDate);
+        }
+
+        async function onRescheduleDateChange(id, newDate) {
+            if (!openAction || openAction.id !== id) return;
+            openAction.date = newDate;
+            openAction.selectedTime = null;
+            try {
+                const data = await apiRequest(`/slots?date=${encodeURIComponent(newDate)}`);
+                openAction.slots = data.slots || [];
+            } catch (error) {
+                showMessage(error.message, true);
+                openAction.slots = [];
+            }
+            render();
+        }
+
+        function selectRescheduleSlot(slotTime) {
+            if (!openAction) return;
+            openAction.selectedTime = slotTime;
+            render();
+        }
+
+        function openCancel(id) {
+            openAction = { id, type: "cancel" };
+            render();
+        }
+
+        function closeAction() {
+            openAction = null;
+            render();
+        }
+
+        async function saveReschedule(id) {
+            if (!openAction || !openAction.date || !openAction.selectedTime) return;
+            try {
+                await apiRequest(
+                    `/bookings/${id}/reschedule?user_id=${encodeURIComponent(userId)}`,
+                    {
+                        method: "PATCH",
+                        body: JSON.stringify({
+                            booking_date: openAction.date,
+                            time_slot: openAction.selectedTime
+                        })
+                    }
+                );
+                openAction = null;
+                await loadBookings();
+                showMessage("Appointment rescheduled successfully.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        async function confirmCancel(id) {
+            try {
+                await apiRequest(
+                    `/bookings/${id}/cancel?user_id=${encodeURIComponent(userId)}`,
+                    { method: "PATCH" }
+                );
+                openAction = null;
+                await loadBookings();
+                showMessage("Appointment cancelled.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        function renderNotifications() {
+            const badge = document.getElementById("notifBadge");
+            const unread = notifications.filter(n => !n.is_read).length;
+            badge.textContent = unread;
+            badge.classList.toggle("hidden", unread === 0);
+
+            const list = document.getElementById("notifList");
+            if (!notifications.length) {
+                list.innerHTML = `<p class="italic text-slate-400">No notifications yet.</p>`;
+                return;
+            }
+            list.innerHTML = notifications.map(n => `
+                <div class="p-2.5 rounded-xl ${n.is_read ? "bg-slate-50" : "bg-blue-50"}">
+                    <div class="font-semibold text-slate-900">${escapeHTML(n.title)}</div>
+                    <div class="text-slate-600 mt-0.5">${escapeHTML(n.message)}</div>
+                </div>
+            `).join("");
+        }
+
+        async function loadNotifications() {
+            try {
+                const data = await apiRequest(`/notifications?user_id=${encodeURIComponent(userId)}`);
+                notifications = data.notifications || [];
+                renderNotifications();
+            } catch (_) {}
+        }
+
+        function connectNotificationsStream() {
+            const source = new EventSource(`${API_BASE}/notifications/stream?channel=user:${encodeURIComponent(userId)}`);
+            source.onmessage = (e) => {
+                try {
+                    const payload = JSON.parse(e.data);
+                    if (payload.type === "connected") return;
+                    notifications.unshift(payload);
+                    renderNotifications();
+                    showMessage(`${payload.title}: ${payload.message}`);
+                    loadBookings();
+                } catch (_) {}
+            };
+        }
+
+        document.getElementById("notifToggle").addEventListener("click", () => {
+            document.getElementById("notifPanel").classList.toggle("hidden");
+        });
+
+        document.getElementById("markAllReadBtn").addEventListener("click", async () => {
+            try {
+                await apiRequest(`/notifications/read-all?user_id=${encodeURIComponent(userId)}`, { method: "PATCH" });
+                notifications = notifications.map(n => ({ ...n, is_read: true }));
+                renderNotifications();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", function() {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        });
+
+        if (userId) {
+            loadBookings();
+            loadNotifications();
+            connectNotificationsStream();
+        }
+    </script>
+</body>
+</html>
+"""
+
+with open("dashboard.html", "w", encoding="utf-8") as f:
+    f.write(dashboard_html)
+
+print("dashboard.html generated successfully")
+
