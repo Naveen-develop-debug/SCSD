@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
+import os
 from passlib.context import CryptContext
 from jose import jwt
 
-SECRET_KEY = "change-this-to-a-strong-secret-key"
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-this-to-a-strong-secret-key")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 

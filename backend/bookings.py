@@ -2,7 +2,7 @@ from datetime import date, time
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from db import get_db_connection  # db.py එකේ function නම වෙනස් නම් ඒක දාන්න
+from db import get_db_connection
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -57,7 +57,7 @@ def get_available_slots(
         taken = set()
         for r in rows:
             val = r["slot_time"]
-            if hasattr(val, "total_seconds"):  # MySQL TIME timedelta ආවොත්
+            if hasattr(val, "total_seconds"):
                 total = int(val.total_seconds())
                 val = time(total // 3600, (total % 3600) // 60, total % 60)
             taken.add(val)

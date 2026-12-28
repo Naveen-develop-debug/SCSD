@@ -5,12 +5,10 @@ import mysql.connector
 from db import get_db_connection
 from auth import hash_password, verify_password, create_access_token
 from booking_flow import router as booking_flow_router
-from bookings import router as bookings_router
+from admin import router as admin_router
+from notifications import router as notifications_router
 
 app = FastAPI(title="Smart Car Service Booking System - Auth API")
-app.include_router(bookings_router)
-
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"],
@@ -18,6 +16,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(booking_flow_router)
+app.include_router(admin_router)
+app.include_router(notifications_router)
 
 class RegisterRequest(BaseModel):
     full_name: str

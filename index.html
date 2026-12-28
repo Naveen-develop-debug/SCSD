@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Car Care - Sign In</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="frontend/js/validation.js"></script>
+</head>
+<body class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <main class="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
+        <h1 class="text-2xl font-bold text-slate-900 text-center">Smart Car Care</h1>
+        <p class="text-slate-500 text-center mt-2 mb-6">Sign in or create an account</p>
+
+        <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 mb-6">
+            <button id="loginTab" type="button" class="rounded-lg py-2 text-sm font-semibold bg-white text-slate-900 shadow-sm">Login</button>
+            <button id="registerTab" type="button" class="rounded-lg py-2 text-sm font-semibold text-slate-600">Register</button>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label for="loginEmail" class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <input id="loginEmail" type="email" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+                <p id="loginEmailError" class="text-sm text-red-600 mt-1"></p>
+            </div>
+            <div>
+                <label for="loginPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <input id="loginPassword" type="password" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+                <p id="loginPasswordError" class="text-sm text-red-600 mt-1"></p>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">Login</button>
+        </form>
+
+        <form id="registerForm" class="space-y-4 hidden">
+            <div>
+                <label for="fullName" class="block text-sm font-medium text-slate-700 mb-1">Full name</label>
+                <input id="fullName" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+            </div>
+            <div>
+                <label for="registerEmail" class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <input id="registerEmail" type="email" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+            </div>
+            <div>
+                <label for="phone" class="block text-sm font-medium text-slate-700 mb-1">Phone</label>
+                <input id="phone" type="tel" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+            </div>
+            <div>
+                <label for="registerPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <input id="registerPassword" type="password" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+            </div>
+            <div>
+                <label for="confirmPassword" class="block text-sm font-medium text-slate-700 mb-1">Confirm password</label>
+                <input id="confirmPassword" type="password" class="w-full border border-slate-300 rounded-lg px-3 py-2" required>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">Create account</button>
+        </form>
+
+        <p id="statusMessage" class="mt-5 text-sm font-medium text-center"></p>
+    </main>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:8000";
+        const loginForm = document.getElementById("loginForm");
+        const registerForm = document.getElementById("registerForm");
+        const statusMessage = document.getElementById("statusMessage");
+
+        function showStatus(message, isError = false) {
+            statusMessage.textContent = message;
+            statusMessage.className = `mt-5 text-sm font-medium text-center ${isError ? "text-red-600" : "text-green-600"}`;
+        }
+
+        function showLogin() {
+            loginForm.classList.remove("hidden");
+            registerForm.classList.add("hidden");
+            document.getElementById("loginTab").className = "rounded-lg py-2 text-sm font-semibold bg-white text-slate-900 shadow-sm";
+            document.getElementById("registerTab").className = "rounded-lg py-2 text-sm font-semibold text-slate-600";
+        }
+
+        function showRegister() {
+            loginForm.classList.add("hidden");
+            registerForm.classList.remove("hidden");
+            document.getElementById("registerTab").className = "rounded-lg py-2 text-sm font-semibold bg-white text-slate-900 shadow-sm";
+            document.getElementById("loginTab").className = "rounded-lg py-2 text-sm font-semibold text-slate-600";
+        }
+
+        document.getElementById("loginTab").addEventListener("click", showLogin);
+        document.getElementById("registerTab").addEventListener("click", showRegister);
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const data = { email: document.getElementById("loginEmail").value, password: document.getElementById("loginPassword").value };
+            const validation = validateLoginForm(data);
+            document.getElementById("loginEmailError").textContent = validation.errors.email || "";
+            document.getElementById("loginPasswordError").textContent = validation.errors.password || "";
+            if (!validation.isValid) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Login failed");
+                localStorage.setItem("access_token", result.access_token);
+                localStorage.setItem("user", JSON.stringify(result.user));
+                window.location.href = result.user.role === "admin" ? "admin-dashboard.html" : "dashboard.html";
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        });
+
+        registerForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const data = {
+                full_name: document.getElementById("fullName").value,
+                email: document.getElementById("registerEmail").value,
+                phone: document.getElementById("phone").value || null,
+                password: document.getElementById("registerPassword").value,
+                confirm_password: document.getElementById("confirmPassword").value
+            };
+            const validation = validateRegistrationForm(data);
+            if (!validation.isValid) {
+                showStatus(Object.values(validation.errors).join(" "), true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/register`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        full_name: data.full_name,
+                        email: data.email,
+                        phone: data.phone,
+                        password: data.password
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Registration failed");
+                showStatus(result.message);
+                showLogin();
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        });
+    </script>
+</body>
+</html>
