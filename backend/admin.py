@@ -1,7 +1,8 @@
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
+from auth import require_admin
 from db import get_db_connection
 from notifications import create_and_push_notification
 
@@ -14,7 +15,7 @@ class BookingStatusUpdate(BaseModel):
 
 
 @router.get("/stats")
-def get_admin_stats():
+def get_admin_stats(_admin: dict = Depends(require_admin)):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -48,6 +49,7 @@ def get_admin_stats():
 @router.get("/bookings")
 def list_all_bookings(
     status: Optional[str] = Query(None, description="PENDING, CONFIRMED, or CANCELLED"),
+    _admin: dict = Depends(require_admin),
 ):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
@@ -86,7 +88,11 @@ def list_all_bookings(
 
 
 @router.patch("/bookings/{booking_id}/status")
-def update_booking_status(booking_id: int, payload: BookingStatusUpdate):
+def update_booking_status(
+    booking_id: int,
+    payload: BookingStatusUpdate,
+    _admin: dict = Depends(require_admin),
+):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:

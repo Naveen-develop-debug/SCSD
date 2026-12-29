@@ -3,8 +3,9 @@ import json
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from auth import get_current_user, require_customer
 from db import get_db_connection
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
@@ -73,7 +74,10 @@ def create_and_push_notification(
 def list_notifications(
     user_id: int = Query(..., description="Logged-in user ID"),
     limit: int = Query(30, ge=1, le=100),
+    customer: dict = Depends(require_customer),
 ):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot view another user's notifications")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -96,7 +100,13 @@ def list_notifications(
 
 
 @router.patch("/{notification_id}/read")
-def mark_as_read(notification_id: int, user_id: int = Query(...)):
+def mark_as_read(
+    notification_id: int,
+    user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
+):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's notifications")
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
@@ -114,7 +124,12 @@ def mark_as_read(notification_id: int, user_id: int = Query(...)):
 
 
 @router.patch("/read-all")
-def mark_all_as_read(user_id: int = Query(...)):
+def mark_all_as_read(
+    user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
+):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's notifications")
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
@@ -132,8 +147,17 @@ def mark_all_as_read(user_id: int = Query(...)):
 @router.get("/stream")
 async def stream_notifications(
     channel: str = Query(..., description="Use 'admin' or 'user:<id>'"),
+    current_user: dict = Depends(get_current_user),
 ):
     """Real-time Server-Sent Events (SSE) stream."""
+    if channel == "admin":
+        if current_user["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Administrator access required")
+    elif current_user["role"] == "customer" and channel == f"user:{current_user['id']}":
+        pass
+    else:
+        raise HTTPException(status_code=403, detail="Cannot access this notification stream")
+
     queue: asyncio.Queue = asyncio.Queue(maxsize=50)
     _subscribers.setdefault(channel, []).append(queue)
 

@@ -2,8 +2,10 @@ from datetime import date, datetime, timedelta
 from typing import Literal
 
 import mysql.connector
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
+
+from auth import require_customer
 from db import get_db_connection
 from notifications import create_and_push_notification
 
@@ -78,7 +80,7 @@ def _booked_slots(cursor, day: date) -> set[str]:
 
 # 1. Service packages (GET /packages)
 @router.get("/packages")
-def get_packages():
+def get_packages(_customer: dict = Depends(require_customer)):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -98,7 +100,10 @@ def get_packages():
 
 # 2. Time slots for one day (GET /slots?date=2026-12-30)
 @router.get("/slots")
-def get_slots(day: date = Query(..., alias="date")):
+def get_slots(
+    day: date = Query(..., alias="date"),
+    _customer: dict = Depends(require_customer),
+):
     _check_date(day)
 
     if day.weekday() in CLOSED_WEEKDAYS:
@@ -124,7 +129,12 @@ def get_slots(day: date = Query(..., alias="date")):
 
 # 3. Create booking (POST /bookings)
 @router.post("/bookings", status_code=status.HTTP_201_CREATED)
-def create_booking(payload: BookingCreate):
+def create_booking(
+    payload: BookingCreate,
+    customer: dict = Depends(require_customer),
+):
+    if payload.user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot create a booking for another user")
     _check_date(payload.booking_date)
 
     if payload.booking_date.weekday() in CLOSED_WEEKDAYS:
@@ -200,7 +210,12 @@ def create_booking(payload: BookingCreate):
 
 
 @router.get("/bookings")
-def list_user_bookings(user_id: int = Query(...)):
+def list_user_bookings(
+    user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
+):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot view another user's bookings")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -254,7 +269,10 @@ def reschedule_booking(
     booking_id: int,
     payload: RescheduleRequest,
     user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
 ):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's booking")
     _check_date(payload.booking_date)
     if payload.booking_date.weekday() in CLOSED_WEEKDAYS:
         raise HTTPException(status_code=400, detail="The garage is closed on this day")
@@ -326,7 +344,13 @@ def reschedule_booking(
 
 
 @router.patch("/bookings/{booking_id}/cancel")
-def cancel_booking(booking_id: int, user_id: int = Query(...)):
+def cancel_booking(
+    booking_id: int,
+    user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
+):
+    if user_id != customer["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's booking")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:

@@ -8,6 +8,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        try {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!localStorage.getItem("access_token") || !user || user.role !== "admin") {
+                document.documentElement.style.display = "none";
+                window.location.replace("index.html");
+            }
+        } catch (error) {
+            document.documentElement.style.display = "none";
+            window.location.replace("index.html");
+        }
+    </script>
     <style>
         body { font-family: 'Inter', sans-serif; }
         .pulse-dot {
@@ -26,16 +38,17 @@
 <body class="min-h-screen bg-gradient-to-br from-blue-100 to-slate-200">
 
     <nav class="bg-white shadow-sm">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-            <a href="dashboard.html" class="flex items-center gap-3">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-y-3">
+            <a href="admin-dashboard.html" class="flex items-center gap-3">
                 <div class="bg-blue-600 rounded-xl p-3 text-2xl leading-none">🚗</div>
                 <span class="text-xl md:text-2xl font-bold text-slate-900">Smart Car Care <span class="text-xs bg-slate-900 text-white px-2 py-0.5 rounded-full ml-1 align-middle">ADMIN</span></span>
             </a>
-            <div class="flex items-center gap-5">
+            <div class="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+                <a href="admin-dashboard.html" aria-current="page" class="text-blue-600 font-semibold text-sm">Admin Dashboard</a>
                 <span id="liveIndicator" class="flex items-center gap-2 text-xs font-semibold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
                     <span class="pulse-dot bg-amber-500"></span> Connecting...
                 </span>
-                <a href="dashboard.html" class="text-slate-600 hover:text-blue-600 font-medium text-sm">User View</a>
+                <button id="logoutButton" type="button" class="text-slate-600 hover:text-red-600 font-medium text-sm">Logout</button>
             </div>
         </div>
     </nav>
@@ -106,8 +119,30 @@
 
     <script>
         const API_BASE = "http://127.0.0.1:8000";
+        const accessToken = localStorage.getItem("access_token");
         let currentFilter = "";
         let toastTimer = null;
+
+        async function apiRequest(path, options = {}) {
+            const response = await fetch(`${API_BASE}${path}`, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`,
+                    ...(options.headers || {})
+                }
+            });
+            let data = null;
+            try { data = await response.json(); } catch (error) { data = null; }
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem("access_token");
+                localStorage.removeItem("user");
+                window.location.replace("index.html");
+                throw new Error("Administrator login required");
+            }
+            if (!response.ok) throw new Error(data?.detail || `Request failed (${response.status})`);
+            return data;
+        }
 
         function showToast(text, isError = false) {
             const box = document.getElementById("toastBox");
@@ -135,24 +170,28 @@
         }
 
         async function loadStats() {
-            const res = await fetch(`${API_BASE}/admin/stats`);
-            if (!res.ok) return;
-            const s = await res.json();
-            document.getElementById("statUsers").textContent = s.total_users;
-            document.getElementById("statPending").textContent = s.pending_count;
-            document.getElementById("statConfirmed").textContent = s.confirmed_count;
-            document.getElementById("statCancelled").textContent = s.cancelled_count;
+            try {
+                const s = await apiRequest("/admin/stats");
+                document.getElementById("statUsers").textContent = s.total_users;
+                document.getElementById("statPending").textContent = s.pending_count;
+                document.getElementById("statConfirmed").textContent = s.confirmed_count;
+                document.getElementById("statCancelled").textContent = s.cancelled_count;
+            } catch (error) {
+                if (error.message !== "Administrator login required") showToast(error.message, true);
+            }
         }
 
         async function loadBookings() {
             const qs = currentFilter ? `?status=${encodeURIComponent(currentFilter)}` : "";
-            const res = await fetch(`${API_BASE}/admin/bookings${qs}`);
             const tbody = document.getElementById("bookingsBody");
-            if (!res.ok) {
+            let data;
+            try {
+                data = await apiRequest(`/admin/bookings${qs}`);
+            } catch (error) {
+                if (error.message === "Administrator login required") return;
                 tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-600">Failed to load bookings.</td></tr>`;
                 return;
             }
-            const data = await res.json();
             const rows = data.bookings || [];
             if (!rows.length) {
                 tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No bookings found.</td></tr>`;
@@ -194,13 +233,10 @@
 
         async function updateStatus(bookingId, newStatus) {
             try {
-                const res = await fetch(`${API_BASE}/admin/bookings/${bookingId}/status`, {
+                const data = await apiRequest(`/admin/bookings/${bookingId}/status`, {
                     method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ status: newStatus })
                 });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || "Update failed");
                 showToast(`Booking #${bookingId} updated to ${newStatus}.`);
                 await Promise.all([loadStats(), loadBookings()]);
             } catch (err) {
@@ -229,27 +265,55 @@
 
         function connectRealtime() {
             const indicator = document.getElementById("liveIndicator");
-            const source = new EventSource(`${API_BASE}/notifications/stream?channel=admin`);
+            const connect = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/notifications/stream?channel=admin`, {
+                        headers: { "Authorization": `Bearer ${accessToken}` }
+                    });
+                    if (response.status === 401 || response.status === 403) {
+                        localStorage.removeItem("access_token");
+                        localStorage.removeItem("user");
+                        window.location.replace("index.html");
+                        return;
+                    }
+                    if (!response.ok || !response.body) throw new Error("Notification stream unavailable");
 
-            source.onopen = () => {
-                indicator.className = "flex items-center gap-2 text-xs font-semibold text-green-700 bg-green-100 px-3 py-1 rounded-full";
-                indicator.innerHTML = `<span class="pulse-dot bg-green-500"></span> Live`;
+                    indicator.className = "flex items-center gap-2 text-xs font-semibold text-green-700 bg-green-100 px-3 py-1 rounded-full";
+                    indicator.innerHTML = `<span class="pulse-dot bg-green-500"></span> Live`;
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const messages = buffer.split("\n\n");
+                        buffer = messages.pop();
+                        for (const message of messages) {
+                            const line = message.split("\n").find(item => item.startsWith("data: "));
+                            if (!line) continue;
+                            const payload = JSON.parse(line.slice(6));
+                            if (payload.type === "connected") continue;
+                            prependFeedItem(payload);
+                            showToast(`${payload.title}: ${payload.message}`);
+                            loadStats();
+                            loadBookings();
+                        }
+                    }
+                } catch (error) {
+                    indicator.className = "flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-100 px-3 py-1 rounded-full";
+                    indicator.innerHTML = `<span class="pulse-dot bg-red-500"></span> Reconnecting...`;
+                    setTimeout(connect, 3000);
+                }
             };
-
-            source.onmessage = (e) => {
-                const payload = JSON.parse(e.data);
-                if (payload.type === "connected") return;
-                prependFeedItem(payload);
-                showToast(`${payload.title}: ${payload.message}`);
-                loadStats();
-                loadBookings();
-            };
-
-            source.onerror = () => {
-                indicator.className = "flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-100 px-3 py-1 rounded-full";
-                indicator.innerHTML = `<span class="pulse-dot bg-red-500"></span> Reconnecting...`;
-            };
+            connect();
         }
+
+        document.getElementById("logoutButton").addEventListener("click", () => {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("user");
+            window.location.replace("index.html");
+        });
 
         loadStats();
         loadBookings();
