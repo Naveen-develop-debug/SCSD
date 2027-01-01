@@ -1,0 +1,42 @@
+[
+  {
+    "name": "low-delta",
+    "request": {
+      "current_mileage": 30000,
+      "last_service_mileage": 29000,
+      "driving_pattern": "mixed",
+      "vehicle_age_years": 4,
+      "symptoms": []
+    }
+  },
+  {
+    "name": "city-stop-and-go",
+    "request": {
+      "current_mileage": 34500,
+      "last_service_mileage": 30000,
+      "driving_pattern": "city_stop_go",
+      "vehicle_age_years": 6,
+      "symptoms": []
+    }
+  },
+  {
+    "name": "highway-interval",
+    "request": {
+      "current_mileage": 39000,
+      "last_service_mileage": 30000,
+      "driving_pattern": "highway",
+      "vehicle_age_years": 5,
+      "symptoms": []
+    }
+  },
+  {
+    "name": "overdue-brake-symptom",
+    "request": {
+      "current_mileage": 50000,
+      "last_service_mileage": 30000,
+      "driving_pattern": "mixed",
+      "vehicle_age_years": 10,
+      "symptoms": ["brake warning light"]
+    }
+  }
+]
