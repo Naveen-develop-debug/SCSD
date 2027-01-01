@@ -396,3 +396,12 @@ def cancel_booking(
     finally:
         cursor.close()
         conn.close()
+
+
+@router.delete("/bookings/{booking_id}", status_code=status.HTTP_200_OK)
+def delete_booking(
+    booking_id: int,
+    user_id: int = Query(...),
+    customer: dict = Depends(require_customer),
+):
+    return cancel_booking(booking_id=booking_id, user_id=user_id, customer=customer)
