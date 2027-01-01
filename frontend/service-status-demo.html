@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Car Care - Service Status</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 min-h-screen p-6">
+
+    <main class="max-w-2xl mx-auto bg-white rounded-2xl shadow p-6">
+
+        <h1 class="text-2xl font-bold text-slate-800 mb-2">
+            Smart Car Care
+        </h1>
+
+        <p class="text-slate-500 mb-6">
+            Track your vehicle service progress
+        </p>
+
+        <div class="border rounded-xl p-5">
+
+            <h2 class="text-lg font-bold text-slate-800">
+                Toyota Aqua
+            </h2>
+
+            <p class="text-sm text-slate-500 mb-4">
+                Booking ID: #1001
+            </p>
+
+            <div id="progressContainer"></div>
+
+            <button
+                onclick="nextStage()"
+                class="mt-6 bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700">
+                Next Service Stage
+            </button>
+
+        </div>
+
+    </main>
+
+    <script src="js/service-status.js"></script>
+
+    <script>
+        const stages = [
+            "BOOKED",
+            "IN_SERVICE",
+            "QUALITY_CHECK",
+            "READY_FOR_PICKUP"
+        ];
+
+        let currentIndex = 0;
+
+        function updateProgress() {
+            const booking = {
+                service_status: stages[currentIndex]
+            };
+
+            document.getElementById("progressContainer").innerHTML =
+                renderServiceProgress(booking);
+        }
+
+        function nextStage() {
+            if (currentIndex < stages.length - 1) {
+                currentIndex++;
+                updateProgress();
+
+                showServiceStatusAlert(
+                    "Service Status Updated",
+                    "Your vehicle is now: " +
+                    stages[currentIndex].replaceAll("_", " ")
+                );
+            }
+        }
+
+        updateProgress();
+    </script>
+
+</body>
+</html>
