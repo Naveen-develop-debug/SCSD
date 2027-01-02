@@ -210,7 +210,7 @@
                     </td>
                     <td class="py-3 pr-3">${badgeHTML(b.status)}</td>
                     <td class="py-3">
-                        <select onchange="updateStatus(${b.booking_id}, this.value)" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                        <select data-previous-status="${escapeHTML(b.status)}" onchange="updateStatus(${b.booking_id}, this)" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
                             <option value="PENDING" ${b.status === "PENDING" ? "selected" : ""}>PENDING</option>
                             <option value="CONFIRMED" ${b.status === "CONFIRMED" ? "selected" : ""}>CONFIRMED</option>
                             <option value="CANCELLED" ${b.status === "CANCELLED" ? "selected" : ""}>CANCELLED</option>
@@ -231,7 +231,9 @@
             loadBookings();
         }
 
-        async function updateStatus(bookingId, newStatus) {
+        async function updateStatus(bookingId, select) {
+            const previousStatus = select.dataset.previousStatus;
+            const newStatus = select.value;
             try {
                 const data = await apiRequest(`/admin/bookings/${bookingId}/status`, {
                     method: "PATCH",
@@ -240,6 +242,7 @@
                 showToast(`Booking #${bookingId} updated to ${newStatus}.`);
                 await Promise.all([loadStats(), loadBookings()]);
             } catch (err) {
+                select.value = previousStatus;
                 showToast(err.message, true);
             }
         }

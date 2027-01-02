@@ -1,5 +1,6 @@
 from typing import Literal, Optional
 
+import mysql.connector
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from auth import require_admin
@@ -106,6 +107,14 @@ def update_booking_status(
             (payload.status, booking_id),
         )
         conn.commit()
+    except mysql.connector.IntegrityError as error:
+        conn.rollback()
+        if error.errno == 1062:
+            raise HTTPException(
+                status_code=409,
+                detail="This time slot is already booked",
+            )
+        raise
     finally:
         cursor.close()
         conn.close()
