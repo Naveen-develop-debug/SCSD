@@ -53,10 +53,10 @@
         </div>
     </nav>
 
-    <main class="max-w-7xl mx-auto px-5 py-8">
-        <div id="toastBox" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-semibold shadow-sm"></div>
+    <main class="max-w-7xl mx-auto px-5 py-8 space-y-6">
+        <div id="toastBox" class="hidden px-4 py-3 rounded-xl text-sm font-semibold shadow-sm"></div>
 
-        <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl shadow-md p-5">
                 <p class="text-slate-500 text-xs font-semibold uppercase">Total Users</p>
                 <p id="statUsers" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
@@ -77,14 +77,25 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <section class="lg:col-span-2 bg-white rounded-2xl shadow-md p-6">
-                <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
-                    <h2 class="text-xl font-bold text-slate-900">All Bookings</h2>
-                    <div class="flex gap-2">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Booking Management <span id="bookingsCount" class="text-sm font-semibold text-slate-400 ml-1"></span></h2>
+                        <p id="customerFilterBanner" class="hidden text-xs text-blue-700 font-medium mt-1"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
                         <button onclick="setFilter('')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white" data-filter="">All</button>
                         <button onclick="setFilter('PENDING')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700" data-filter="PENDING">Pending</button>
                         <button onclick="setFilter('CONFIRMED')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700" data-filter="CONFIRMED">Confirmed</button>
                         <button onclick="setFilter('CANCELLED')" class="filter-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700" data-filter="CANCELLED">Cancelled</button>
                     </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3 mb-4">
+                    <input id="bookingSearch" type="search" oninput="debounceBookingsLoad()" placeholder="Search booking ID, customer, email, or package..."
+                        class="flex-1 min-w-[220px] text-sm border border-slate-300 rounded-xl px-3.5 py-2 focus:outline-none focus:border-blue-500">
+                    <button id="clearCustomerFilterBtn" type="button" onclick="clearCustomerFilter()" class="hidden text-xs font-semibold px-3 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100">
+                        Reset Customer Filter
+                    </button>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -115,13 +126,61 @@
                 </div>
             </section>
         </div>
+
+        <section class="bg-white rounded-2xl shadow-md p-6">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Customer Overview <span id="customersCount" class="text-sm font-semibold text-slate-400 ml-1"></span></h2>
+                    <p class="text-xs text-slate-500 mt-1">View registered customers, active booking counts, non-cancelled spend (LKR), and history.</p>
+                </div>
+                <input id="customerSearch" type="search" oninput="debounceCustomersLoad()" placeholder="Search customer name, email, or phone..."
+                    class="w-full sm:w-80 text-sm border border-slate-300 rounded-xl px-3.5 py-2 focus:outline-none focus:border-blue-500">
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                            <th class="py-3 pr-3">Customer</th>
+                            <th class="py-3 pr-3">Contact</th>
+                            <th class="py-3 pr-3">Account</th>
+                            <th class="py-3 pr-3">Bookings (P / C / X)</th>
+                            <th class="py-3 pr-3">Total Spend</th>
+                            <th class="py-3 pr-3">Last Booking</th>
+                            <th class="py-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersBody" class="divide-y divide-slate-100">
+                        <tr><td colspan="7" class="py-6 text-center text-slate-500">Loading customers...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
+
+    <div id="customerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-start gap-4">
+                <div>
+                    <h3 id="modalCustomerName" class="text-lg font-bold text-slate-900">Customer Bookings</h3>
+                    <p id="modalCustomerMeta" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeCustomerModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+            </div>
+            <div id="modalBookingsBody" class="p-6 overflow-y-auto space-y-3 text-sm"></div>
+        </div>
+    </div>
 
     <script>
         const API_BASE = "http://127.0.0.1:8000";
         const accessToken = localStorage.getItem("access_token");
         let currentFilter = "";
+        let currentCustomerId = null;
+        let currentCustomerLabel = "";
+        let customersCache = [];
         let toastTimer = null;
+        let bookingsTimer = null;
+        let customersTimer = null;
 
         async function apiRequest(path, options = {}) {
             const response = await fetch(`${API_BASE}${path}`, {
@@ -148,8 +207,8 @@
             const box = document.getElementById("toastBox");
             box.textContent = text;
             box.className = isError
-                ? "mb-6 px-4 py-3 rounded-xl text-sm font-semibold shadow-sm bg-red-100 text-red-700"
-                : "mb-6 px-4 py-3 rounded-xl text-sm font-semibold shadow-sm bg-blue-100 text-blue-800";
+                ? "px-4 py-3 rounded-xl text-sm font-semibold shadow-sm bg-red-100 text-red-700"
+                : "px-4 py-3 rounded-xl text-sm font-semibold shadow-sm bg-blue-100 text-blue-800";
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => { box.className = "hidden"; }, 4500);
         }
@@ -169,6 +228,10 @@
             return `<span class="text-xs font-semibold px-2.5 py-1 rounded-full ${styles[status] || "bg-slate-100 text-slate-600"}">${escapeHTML(status)}</span>`;
         }
 
+        function formatLKR(amount) {
+            return `LKR ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
         async function loadStats() {
             try {
                 const s = await apiRequest("/admin/stats");
@@ -181,8 +244,52 @@
             }
         }
 
+        function debounceBookingsLoad() {
+            clearTimeout(bookingsTimer);
+            bookingsTimer = setTimeout(loadBookings, 220);
+        }
+
+        function debounceCustomersLoad() {
+            clearTimeout(customersTimer);
+            customersTimer = setTimeout(loadCustomers, 220);
+        }
+
+        function updateCustomerFilterUI() {
+            const banner = document.getElementById("customerFilterBanner");
+            const btn = document.getElementById("clearCustomerFilterBtn");
+            if (currentCustomerId !== null) {
+                banner.textContent = `Filtered to customer: ${currentCustomerLabel}`;
+                banner.classList.remove("hidden");
+                btn.classList.remove("hidden");
+            } else {
+                banner.classList.add("hidden");
+                btn.classList.add("hidden");
+            }
+        }
+
+        function filterByCustomer(userId, label) {
+            currentCustomerId = userId;
+            currentCustomerLabel = label;
+            updateCustomerFilterUI();
+            loadBookings();
+            document.getElementById("bookingsBody").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function clearCustomerFilter() {
+            currentCustomerId = null;
+            currentCustomerLabel = "";
+            updateCustomerFilterUI();
+            loadBookings();
+        }
+
         async function loadBookings() {
-            const qs = currentFilter ? `?status=${encodeURIComponent(currentFilter)}` : "";
+            const params = new URLSearchParams();
+            if (currentFilter) params.set("status", currentFilter);
+            if (currentCustomerId !== null) params.set("user_id", String(currentCustomerId));
+            const searchVal = document.getElementById("bookingSearch").value.trim();
+            if (searchVal) params.set("search", searchVal);
+            const qs = params.toString() ? `?${params.toString()}` : "";
+
             const tbody = document.getElementById("bookingsBody");
             let data;
             try {
@@ -193,16 +300,17 @@
                 return;
             }
             const rows = data.bookings || [];
+            document.getElementById("bookingsCount").textContent = `(${rows.length})`;
             if (!rows.length) {
                 tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No bookings found.</td></tr>`;
                 return;
             }
             tbody.innerHTML = rows.map(b => `
                 <tr>
-                    <td class="py-3 pr-3 font-semibold text-slate-700">#${b.booking_id}</td>
+                    <td class="py-3 pr-3 font-semibold text-slate-700">#${escapeHTML(b.booking_id)}</td>
                     <td class="py-3 pr-3">
-                        <div class="font-medium text-slate-900">${escapeHTML(b.user_email || "User #" + b.user_id)}</div>
-                        <div class="text-xs text-slate-500">${escapeHTML(b.selection_type || "")}</div>
+                        <div class="font-medium text-slate-900">${escapeHTML(b.user_name || b.user_email || "User #" + b.user_id)}</div>
+                        <div class="text-xs text-slate-500">${escapeHTML(b.user_email || "")}${b.selection_type ? " • " + escapeHTML(b.selection_type) : ""}</div>
                     </td>
                     <td class="py-3 pr-3">
                         <div class="font-medium text-slate-900">${escapeHTML(b.package_name || b.package_id)}</div>
@@ -210,7 +318,7 @@
                     </td>
                     <td class="py-3 pr-3">${badgeHTML(b.status)}</td>
                     <td class="py-3">
-                        <select onchange="updateStatus(${b.booking_id}, this.value)" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                        <select onchange="updateStatus(${Number(b.booking_id)}, this.value)" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
                             <option value="PENDING" ${b.status === "PENDING" ? "selected" : ""}>PENDING</option>
                             <option value="CONFIRMED" ${b.status === "CONFIRMED" ? "selected" : ""}>CONFIRMED</option>
                             <option value="CANCELLED" ${b.status === "CANCELLED" ? "selected" : ""}>CANCELLED</option>
@@ -218,6 +326,91 @@
                     </td>
                 </tr>
             `).join("");
+        }
+
+        async function loadCustomers() {
+            const searchVal = document.getElementById("customerSearch").value.trim();
+            const qs = searchVal ? `?search=${encodeURIComponent(searchVal)}` : "";
+            const tbody = document.getElementById("customersBody");
+            let data;
+            try {
+                data = await apiRequest(`/admin/customers${qs}`);
+            } catch (error) {
+                if (error.message === "Administrator login required") return;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-red-600">Failed to load customers.</td></tr>`;
+                return;
+            }
+            customersCache = data.customers || [];
+            document.getElementById("customersCount").textContent = `(${customersCache.length})`;
+            if (!customersCache.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No customers found.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = customersCache.map(c => `
+                <tr>
+                    <td class="py-3 pr-3">
+                        <div class="font-semibold text-slate-900">${escapeHTML(c.full_name)}</div>
+                        <div class="text-xs text-slate-400">ID #${escapeHTML(c.id)}</div>
+                    </td>
+                    <td class="py-3 pr-3">
+                        <div class="text-slate-700">${escapeHTML(c.email)}</div>
+                        <div class="text-xs text-slate-500">${escapeHTML(c.phone || "No phone")}</div>
+                    </td>
+                    <td class="py-3 pr-3">
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${c.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}">
+                            ${c.is_active ? "Active" : "Inactive"}
+                        </span>
+                    </td>
+                    <td class="py-3 pr-3">
+                        <span class="font-bold text-slate-900">${escapeHTML(c.total_bookings)}</span>
+                        <span class="text-xs text-slate-500 ml-1">(${escapeHTML(c.pending_count)} / ${escapeHTML(c.confirmed_count)} / ${escapeHTML(c.cancelled_count)})</span>
+                    </td>
+                    <td class="py-3 pr-3 font-medium text-slate-800">${escapeHTML(formatLKR(c.total_spend_lkr))}</td>
+                    <td class="py-3 pr-3 text-slate-600">${escapeHTML(c.last_booking_date || "—")}</td>
+                    <td class="py-3">
+                        <div class="flex gap-2">
+                            <button type="button" onclick="openCustomerModal(${Number(c.id)})" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100">History</button>
+                            <button type="button" onclick="filterByCustomer(${Number(c.id)}, '${escapeHTML(c.full_name)}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Filter</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function openCustomerModal(userId) {
+            const customer = customersCache.find(c => Number(c.id) === Number(userId));
+            const modal = document.getElementById("customerModal");
+            const body = document.getElementById("modalBookingsBody");
+            document.getElementById("modalCustomerName").textContent = customer ? customer.full_name : `Customer #${userId}`;
+            document.getElementById("modalCustomerMeta").textContent = customer
+                ? `${customer.email} • ${customer.phone || "No phone"} • ${customer.total_bookings} total bookings`
+                : "";
+            body.innerHTML = `<p class="text-slate-500">Loading booking history...</p>`;
+            modal.classList.remove("hidden");
+
+            try {
+                const data = await apiRequest(`/admin/bookings?user_id=${encodeURIComponent(userId)}`);
+                const bookings = data.bookings || [];
+                if (!bookings.length) {
+                    body.innerHTML = `<p class="text-slate-500 text-center py-6">No bookings recorded for this customer.</p>`;
+                    return;
+                }
+                body.innerHTML = bookings.map(b => `
+                    <div class="p-4 rounded-xl border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            <div class="font-semibold text-slate-900">#${escapeHTML(b.booking_id)} — ${escapeHTML(b.package_name || b.package_id)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(b.booking_date)} • ${escapeHTML(b.time_slot)} • ${escapeHTML(b.selection_type || "")}</div>
+                        </div>
+                        ${badgeHTML(b.status)}
+                    </div>
+                `).join("");
+            } catch (error) {
+                body.innerHTML = `<p class="text-red-600">${escapeHTML(error.message)}</p>`;
+            }
+        }
+
+        function closeCustomerModal() {
+            document.getElementById("customerModal").classList.add("hidden");
         }
 
         function setFilter(status) {
@@ -233,12 +426,12 @@
 
         async function updateStatus(bookingId, newStatus) {
             try {
-                const data = await apiRequest(`/admin/bookings/${bookingId}/status`, {
+                await apiRequest(`/admin/bookings/${bookingId}/status`, {
                     method: "PATCH",
                     body: JSON.stringify({ status: newStatus })
                 });
                 showToast(`Booking #${bookingId} updated to ${newStatus}.`);
-                await Promise.all([loadStats(), loadBookings()]);
+                await Promise.all([loadStats(), loadBookings(), loadCustomers()]);
             } catch (err) {
                 showToast(err.message, true);
             }
@@ -298,6 +491,7 @@
                             showToast(`${payload.title}: ${payload.message}`);
                             loadStats();
                             loadBookings();
+                            loadCustomers();
                         }
                     }
                 } catch (error) {
@@ -317,6 +511,7 @@
 
         loadStats();
         loadBookings();
+        loadCustomers();
         connectRealtime();
     </script>
 </body>
